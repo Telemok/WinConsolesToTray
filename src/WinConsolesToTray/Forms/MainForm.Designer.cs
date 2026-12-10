@@ -29,6 +29,8 @@ namespace WinConsolesToTray
         private void InitializeComponent()
         {
             this.components = new System.ComponentModel.Container();
+            this.tabMain = new System.Windows.Forms.TabControl();
+            this.tabPageApps = new System.Windows.Forms.TabPage();
             this.toolStrip = new System.Windows.Forms.ToolStrip();
             this.tsbAdd = new System.Windows.Forms.ToolStripButton();
             this.tsbEdit = new System.Windows.Forms.ToolStripButton();
@@ -55,20 +57,66 @@ namespace WinConsolesToTray
             this.colShell = new System.Windows.Forms.ColumnHeader();
             this.colCommand = new System.Windows.Forms.ColumnHeader();
             this.imageList = new System.Windows.Forms.ImageList(this.components);
-            this.panelBottom = new System.Windows.Forms.Panel();
+            this.lblHint = new System.Windows.Forms.Label();
+            this.tabPageSettings = new System.Windows.Forms.TabPage();
+            this.grpStartup = new System.Windows.Forms.GroupBox();
+            this.chkShowOnStart = new System.Windows.Forms.CheckBox();
             this.chkAutorun = new System.Windows.Forms.CheckBox();
             this.chkRestore = new System.Windows.Forms.CheckBox();
+            this.grpTray = new System.Windows.Forms.GroupBox();
             this.chkManagerIcon = new System.Windows.Forms.CheckBox();
-            this.chkNotify = new System.Windows.Forms.CheckBox();
             this.chkStoppedIcons = new System.Windows.Forms.CheckBox();
+            this.chkNotify = new System.Windows.Forms.CheckBox();
+            this.grpConsoles = new System.Windows.Forms.GroupBox();
             this.chkColors = new System.Windows.Forms.CheckBox();
             this.chkKeepOutput = new System.Windows.Forms.CheckBox();
             this.lnkFolder = new System.Windows.Forms.LinkLabel();
             this.lnkAdmin = new System.Windows.Forms.LinkLabel();
-            this.lblHint = new System.Windows.Forms.Label();
+            this.tabPageLicense = new System.Windows.Forms.TabPage();
+            this.lblLicenseTitle = new System.Windows.Forms.Label();
+            this.lnkLicense = new System.Windows.Forms.LinkLabel();
+            this.txtLicense = new System.Windows.Forms.TextBox();
+            this.tabPageAbout = new System.Windows.Forms.TabPage();
+            this.lblAppName = new System.Windows.Forms.Label();
+            this.lblVersion = new System.Windows.Forms.Label();
+            this.lblAbout = new System.Windows.Forms.Label();
+            this.lnkGitHub = new System.Windows.Forms.LinkLabel();
+            this.tabMain.SuspendLayout();
+            this.tabPageApps.SuspendLayout();
             this.toolStrip.SuspendLayout();
-            this.panelBottom.SuspendLayout();
+            this.tabPageSettings.SuspendLayout();
+            this.grpStartup.SuspendLayout();
+            this.grpTray.SuspendLayout();
+            this.grpConsoles.SuspendLayout();
+            this.tabPageLicense.SuspendLayout();
+            this.tabPageAbout.SuspendLayout();
             this.SuspendLayout();
+            //
+            // tabMain
+            //
+            this.tabMain.Controls.Add(this.tabPageApps);
+            this.tabMain.Controls.Add(this.tabPageSettings);
+            this.tabMain.Controls.Add(this.tabPageLicense);
+            this.tabMain.Controls.Add(this.tabPageAbout);
+            this.tabMain.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tabMain.Location = new System.Drawing.Point(0, 0);
+            this.tabMain.Name = "tabMain";
+            this.tabMain.SelectedIndex = 0;
+            this.tabMain.Size = new System.Drawing.Size(884, 475);
+            this.tabMain.TabIndex = 0;
+            //
+            // tabPageApps
+            //
+            this.tabPageApps.Controls.Add(this.listApps);
+            this.tabPageApps.Controls.Add(this.lblHint);
+            this.tabPageApps.Controls.Add(this.toolStrip);
+            this.tabPageApps.Location = new System.Drawing.Point(4, 24);
+            this.tabPageApps.Name = "tabPageApps";
+            this.tabPageApps.Padding = new System.Windows.Forms.Padding(3);
+            this.tabPageApps.Size = new System.Drawing.Size(876, 447);
+            this.tabPageApps.TabIndex = 0;
+            this.tabPageApps.Text = "Apps";
+            this.tabPageApps.UseVisualStyleBackColor = true;
             //
             // toolStrip
             //
@@ -90,9 +138,9 @@ namespace WinConsolesToTray
             this.toolStripSeparator3,
             this.tsbStartAll,
             this.tsbStopAll});
-            this.toolStrip.Location = new System.Drawing.Point(0, 0);
+            this.toolStrip.Location = new System.Drawing.Point(3, 3);
             this.toolStrip.Name = "toolStrip";
-            this.toolStrip.Size = new System.Drawing.Size(884, 25);
+            this.toolStrip.Size = new System.Drawing.Size(870, 25);
             this.toolStrip.TabIndex = 0;
             //
             // tsbAdd
@@ -236,10 +284,10 @@ namespace WinConsolesToTray
             this.listApps.Dock = System.Windows.Forms.DockStyle.Fill;
             this.listApps.FullRowSelect = true;
             this.listApps.HideSelection = false;
-            this.listApps.Location = new System.Drawing.Point(0, 25);
+            this.listApps.Location = new System.Drawing.Point(3, 28);
             this.listApps.MultiSelect = false;
             this.listApps.Name = "listApps";
-            this.listApps.Size = new System.Drawing.Size(884, 352);
+            this.listApps.Size = new System.Drawing.Size(870, 394);
             this.listApps.SmallImageList = this.imageList;
             this.listApps.TabIndex = 1;
             this.listApps.UseCompatibleStateImageBehavior = false;
@@ -293,31 +341,62 @@ namespace WinConsolesToTray
             this.imageList.ImageSize = new System.Drawing.Size(16, 16);
             this.imageList.TransparentColor = System.Drawing.Color.Transparent;
             //
-            // panelBottom
+            // lblHint
             //
-            this.panelBottom.Controls.Add(this.chkAutorun);
-            this.panelBottom.Controls.Add(this.chkRestore);
-            this.panelBottom.Controls.Add(this.chkManagerIcon);
-            this.panelBottom.Controls.Add(this.chkNotify);
-            this.panelBottom.Controls.Add(this.chkStoppedIcons);
-            this.panelBottom.Controls.Add(this.chkColors);
-            this.panelBottom.Controls.Add(this.chkKeepOutput);
-            this.panelBottom.Controls.Add(this.lnkFolder);
-            this.panelBottom.Controls.Add(this.lnkAdmin);
-            this.panelBottom.Controls.Add(this.lblHint);
-            this.panelBottom.Dock = System.Windows.Forms.DockStyle.Bottom;
-            this.panelBottom.Location = new System.Drawing.Point(0, 377);
-            this.panelBottom.Name = "panelBottom";
-            this.panelBottom.Size = new System.Drawing.Size(884, 132);
-            this.panelBottom.TabIndex = 2;
+            this.lblHint.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.lblHint.ForeColor = System.Drawing.SystemColors.GrayText;
+            this.lblHint.Location = new System.Drawing.Point(3, 422);
+            this.lblHint.Name = "lblHint";
+            this.lblHint.Padding = new System.Windows.Forms.Padding(3, 4, 0, 0);
+            this.lblHint.Size = new System.Drawing.Size(870, 22);
+            this.lblHint.TabIndex = 2;
+            this.lblHint.Text = "Tip: drop .bat / .ps1 / .exe files or a tool folder on the list. Hold \"Start all\" / \"Stop all\" for 1.5 s. X = hide to tray; hold X for 1.5 s = exit.";
+            //
+            // tabPageSettings
+            //
+            this.tabPageSettings.Controls.Add(this.grpStartup);
+            this.tabPageSettings.Controls.Add(this.grpTray);
+            this.tabPageSettings.Controls.Add(this.grpConsoles);
+            this.tabPageSettings.Controls.Add(this.lnkFolder);
+            this.tabPageSettings.Controls.Add(this.lnkAdmin);
+            this.tabPageSettings.Location = new System.Drawing.Point(4, 24);
+            this.tabPageSettings.Name = "tabPageSettings";
+            this.tabPageSettings.Padding = new System.Windows.Forms.Padding(12);
+            this.tabPageSettings.Size = new System.Drawing.Size(876, 447);
+            this.tabPageSettings.TabIndex = 1;
+            this.tabPageSettings.Text = "Settings";
+            this.tabPageSettings.UseVisualStyleBackColor = true;
+            //
+            // grpStartup
+            //
+            this.grpStartup.Controls.Add(this.chkShowOnStart);
+            this.grpStartup.Controls.Add(this.chkAutorun);
+            this.grpStartup.Controls.Add(this.chkRestore);
+            this.grpStartup.Location = new System.Drawing.Point(16, 12);
+            this.grpStartup.Name = "grpStartup";
+            this.grpStartup.Size = new System.Drawing.Size(520, 104);
+            this.grpStartup.TabIndex = 0;
+            this.grpStartup.TabStop = false;
+            this.grpStartup.Text = "Start";
+            //
+            // chkShowOnStart
+            //
+            this.chkShowOnStart.AutoSize = true;
+            this.chkShowOnStart.Location = new System.Drawing.Point(16, 24);
+            this.chkShowOnStart.Name = "chkShowOnStart";
+            this.chkShowOnStart.Size = new System.Drawing.Size(330, 19);
+            this.chkShowOnStart.TabIndex = 0;
+            this.chkShowOnStart.Text = "Open this window when WinConsolesToTray starts (otherwise only the tray)";
+            this.chkShowOnStart.UseVisualStyleBackColor = true;
+            this.chkShowOnStart.Click += new System.EventHandler(this.chkShowOnStart_Click);
             //
             // chkAutorun
             //
             this.chkAutorun.AutoSize = true;
-            this.chkAutorun.Location = new System.Drawing.Point(12, 8);
+            this.chkAutorun.Location = new System.Drawing.Point(16, 50);
             this.chkAutorun.Name = "chkAutorun";
             this.chkAutorun.Size = new System.Drawing.Size(251, 19);
-            this.chkAutorun.TabIndex = 0;
+            this.chkAutorun.TabIndex = 1;
             this.chkAutorun.Text = "Start WinConsolesToTray when I sign in";
             this.chkAutorun.UseVisualStyleBackColor = true;
             this.chkAutorun.Click += new System.EventHandler(this.chkAutorun_Click);
@@ -325,54 +404,77 @@ namespace WinConsolesToTray
             // chkRestore
             //
             this.chkRestore.AutoSize = true;
-            this.chkRestore.Location = new System.Drawing.Point(12, 32);
+            this.chkRestore.Location = new System.Drawing.Point(16, 76);
             this.chkRestore.Name = "chkRestore";
             this.chkRestore.Size = new System.Drawing.Size(290, 19);
-            this.chkRestore.TabIndex = 1;
+            this.chkRestore.TabIndex = 2;
             this.chkRestore.Text = "Restart the apps that were running at last exit";
             this.chkRestore.UseVisualStyleBackColor = true;
             this.chkRestore.Click += new System.EventHandler(this.chkRestore_Click);
             //
+            // grpTray
+            //
+            this.grpTray.Controls.Add(this.chkManagerIcon);
+            this.grpTray.Controls.Add(this.chkStoppedIcons);
+            this.grpTray.Controls.Add(this.chkNotify);
+            this.grpTray.Location = new System.Drawing.Point(16, 126);
+            this.grpTray.Name = "grpTray";
+            this.grpTray.Size = new System.Drawing.Size(520, 104);
+            this.grpTray.TabIndex = 1;
+            this.grpTray.TabStop = false;
+            this.grpTray.Text = "Tray";
+            //
             // chkManagerIcon
             //
             this.chkManagerIcon.AutoSize = true;
-            this.chkManagerIcon.Location = new System.Drawing.Point(330, 8);
+            this.chkManagerIcon.Location = new System.Drawing.Point(16, 24);
             this.chkManagerIcon.Name = "chkManagerIcon";
             this.chkManagerIcon.Size = new System.Drawing.Size(209, 19);
-            this.chkManagerIcon.TabIndex = 2;
+            this.chkManagerIcon.TabIndex = 0;
             this.chkManagerIcon.Text = "Show the manager icon in the tray";
             this.chkManagerIcon.UseVisualStyleBackColor = true;
             this.chkManagerIcon.Click += new System.EventHandler(this.chkManagerIcon_Click);
             //
-            // chkNotify
-            //
-            this.chkNotify.AutoSize = true;
-            this.chkNotify.Location = new System.Drawing.Point(330, 32);
-            this.chkNotify.Name = "chkNotify";
-            this.chkNotify.Size = new System.Drawing.Size(266, 19);
-            this.chkNotify.TabIndex = 3;
-            this.chkNotify.Text = "Notify when an app waits for input or fails";
-            this.chkNotify.UseVisualStyleBackColor = true;
-            this.chkNotify.Click += new System.EventHandler(this.chkNotify_Click);
-            //
             // chkStoppedIcons
             //
             this.chkStoppedIcons.AutoSize = true;
-            this.chkStoppedIcons.Location = new System.Drawing.Point(12, 56);
+            this.chkStoppedIcons.Location = new System.Drawing.Point(16, 50);
             this.chkStoppedIcons.Name = "chkStoppedIcons";
             this.chkStoppedIcons.Size = new System.Drawing.Size(218, 19);
-            this.chkStoppedIcons.TabIndex = 7;
+            this.chkStoppedIcons.TabIndex = 1;
             this.chkStoppedIcons.Text = "Show tray icons of stopped apps";
             this.chkStoppedIcons.UseVisualStyleBackColor = true;
             this.chkStoppedIcons.Click += new System.EventHandler(this.chkStoppedIcons_Click);
             //
+            // chkNotify
+            //
+            this.chkNotify.AutoSize = true;
+            this.chkNotify.Location = new System.Drawing.Point(16, 76);
+            this.chkNotify.Name = "chkNotify";
+            this.chkNotify.Size = new System.Drawing.Size(266, 19);
+            this.chkNotify.TabIndex = 2;
+            this.chkNotify.Text = "Notify when an app waits for input or fails";
+            this.chkNotify.UseVisualStyleBackColor = true;
+            this.chkNotify.Click += new System.EventHandler(this.chkNotify_Click);
+            //
+            // grpConsoles
+            //
+            this.grpConsoles.Controls.Add(this.chkColors);
+            this.grpConsoles.Controls.Add(this.chkKeepOutput);
+            this.grpConsoles.Location = new System.Drawing.Point(16, 240);
+            this.grpConsoles.Name = "grpConsoles";
+            this.grpConsoles.Size = new System.Drawing.Size(520, 78);
+            this.grpConsoles.TabIndex = 2;
+            this.grpConsoles.TabStop = false;
+            this.grpConsoles.Text = "Consoles";
+            //
             // chkColors
             //
             this.chkColors.AutoSize = true;
-            this.chkColors.Location = new System.Drawing.Point(330, 56);
+            this.chkColors.Location = new System.Drawing.Point(16, 24);
             this.chkColors.Name = "chkColors";
             this.chkColors.Size = new System.Drawing.Size(330, 19);
-            this.chkColors.TabIndex = 8;
+            this.chkColors.TabIndex = 0;
             this.chkColors.Text = "Ask apps for colored output (FORCE_COLOR, next start)";
             this.chkColors.UseVisualStyleBackColor = true;
             this.chkColors.Click += new System.EventHandler(this.chkColors_Click);
@@ -380,74 +482,185 @@ namespace WinConsolesToTray
             // chkKeepOutput
             //
             this.chkKeepOutput.AutoSize = true;
-            this.chkKeepOutput.Location = new System.Drawing.Point(12, 80);
+            this.chkKeepOutput.Location = new System.Drawing.Point(16, 50);
             this.chkKeepOutput.Name = "chkKeepOutput";
             this.chkKeepOutput.Size = new System.Drawing.Size(330, 19);
-            this.chkKeepOutput.TabIndex = 9;
+            this.chkKeepOutput.TabIndex = 1;
             this.chkKeepOutput.Text = "Keep output of earlier runs in the console (otherwise each start begins empty)";
             this.chkKeepOutput.UseVisualStyleBackColor = true;
             this.chkKeepOutput.Click += new System.EventHandler(this.chkKeepOutput_Click);
             //
             // lnkFolder
             //
-            this.lnkFolder.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.lnkFolder.AutoSize = true;
-            this.lnkFolder.Location = new System.Drawing.Point(742, 9);
+            this.lnkFolder.Location = new System.Drawing.Point(16, 334);
             this.lnkFolder.Name = "lnkFolder";
             this.lnkFolder.Size = new System.Drawing.Size(130, 15);
-            this.lnkFolder.TabIndex = 4;
+            this.lnkFolder.TabIndex = 3;
             this.lnkFolder.TabStop = true;
-            this.lnkFolder.Text = "Open settings folder";
+            this.lnkFolder.Text = "Open settings folder (settings.json, logs, history)";
             this.lnkFolder.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lnkFolder_LinkClicked);
             //
             // lnkAdmin
             //
-            this.lnkAdmin.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.lnkAdmin.AutoSize = true;
-            this.lnkAdmin.Location = new System.Drawing.Point(742, 33);
+            this.lnkAdmin.Location = new System.Drawing.Point(16, 360);
             this.lnkAdmin.Name = "lnkAdmin";
             this.lnkAdmin.Size = new System.Drawing.Size(130, 15);
-            this.lnkAdmin.TabIndex = 5;
+            this.lnkAdmin.TabIndex = 4;
             this.lnkAdmin.TabStop = true;
             this.lnkAdmin.Text = "Restart as administrator";
             this.lnkAdmin.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lnkAdmin_LinkClicked);
             //
-            // lblHint
+            // tabPageLicense
             //
-            this.lblHint.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
+            this.tabPageLicense.Controls.Add(this.lblLicenseTitle);
+            this.tabPageLicense.Controls.Add(this.lnkLicense);
+            this.tabPageLicense.Controls.Add(this.txtLicense);
+            this.tabPageLicense.Location = new System.Drawing.Point(4, 24);
+            this.tabPageLicense.Name = "tabPageLicense";
+            this.tabPageLicense.Padding = new System.Windows.Forms.Padding(12);
+            this.tabPageLicense.Size = new System.Drawing.Size(876, 447);
+            this.tabPageLicense.TabIndex = 2;
+            this.tabPageLicense.Text = "License";
+            this.tabPageLicense.UseVisualStyleBackColor = true;
+            //
+            // lblLicenseTitle
+            //
+            this.lblLicenseTitle.AutoSize = true;
+            this.lblLicenseTitle.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point);
+            this.lblLicenseTitle.Location = new System.Drawing.Point(12, 12);
+            this.lblLicenseTitle.Name = "lblLicenseTitle";
+            this.lblLicenseTitle.Size = new System.Drawing.Size(410, 19);
+            this.lblLicenseTitle.TabIndex = 0;
+            this.lblLicenseTitle.Text = "MIT License \u2014 free for home and commercial use";
+            //
+            // lnkLicense
+            //
+            this.lnkLicense.AutoSize = true;
+            this.lnkLicense.Location = new System.Drawing.Point(12, 38);
+            this.lnkLicense.Name = "lnkLicense";
+            this.lnkLicense.Size = new System.Drawing.Size(420, 15);
+            this.lnkLicense.TabIndex = 1;
+            this.lnkLicense.TabStop = true;
+            this.lnkLicense.Text = "https://github.com/Telemok/WinConsolesToTray/blob/main/LICENSE";
+            this.lnkLicense.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lnkLicense_LinkClicked);
+            //
+            // txtLicense
+            //
+            this.txtLicense.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom)
+            | System.Windows.Forms.AnchorStyles.Left)
             | System.Windows.Forms.AnchorStyles.Right)));
-            this.lblHint.ForeColor = System.Drawing.SystemColors.GrayText;
-            this.lblHint.Location = new System.Drawing.Point(12, 106);
-            this.lblHint.Name = "lblHint";
-            this.lblHint.Size = new System.Drawing.Size(860, 18);
-            this.lblHint.TabIndex = 6;
-            this.lblHint.Text = "Tip: drop .bat / .ps1 / .exe files or a tool folder on the list. Hold \"Start all\" / \"Stop all\" for 1.5 s. X = hide to tray; hold X for 1.5 s = exit.";
+            this.txtLicense.BackColor = System.Drawing.SystemColors.Window;
+            this.txtLicense.Font = new System.Drawing.Font("Consolas", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
+            this.txtLicense.Location = new System.Drawing.Point(12, 64);
+            this.txtLicense.Multiline = true;
+            this.txtLicense.Name = "txtLicense";
+            this.txtLicense.ReadOnly = true;
+            this.txtLicense.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
+            this.txtLicense.Size = new System.Drawing.Size(852, 371);
+            this.txtLicense.TabIndex = 2;
+            //
+            // tabPageAbout
+            //
+            this.tabPageAbout.Controls.Add(this.lblAppName);
+            this.tabPageAbout.Controls.Add(this.lblVersion);
+            this.tabPageAbout.Controls.Add(this.lblAbout);
+            this.tabPageAbout.Controls.Add(this.lnkGitHub);
+            this.tabPageAbout.Location = new System.Drawing.Point(4, 24);
+            this.tabPageAbout.Name = "tabPageAbout";
+            this.tabPageAbout.Padding = new System.Windows.Forms.Padding(12);
+            this.tabPageAbout.Size = new System.Drawing.Size(876, 447);
+            this.tabPageAbout.TabIndex = 3;
+            this.tabPageAbout.Text = "About";
+            this.tabPageAbout.UseVisualStyleBackColor = true;
+            //
+            // lblAppName
+            //
+            this.lblAppName.AutoSize = true;
+            this.lblAppName.Font = new System.Drawing.Font("Segoe UI", 16F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point);
+            this.lblAppName.Location = new System.Drawing.Point(12, 12);
+            this.lblAppName.Name = "lblAppName";
+            this.lblAppName.Size = new System.Drawing.Size(232, 30);
+            this.lblAppName.TabIndex = 0;
+            this.lblAppName.Text = "WinConsolesToTray";
+            //
+            // lblVersion
+            //
+            this.lblVersion.AutoSize = true;
+            this.lblVersion.ForeColor = System.Drawing.SystemColors.GrayText;
+            this.lblVersion.Location = new System.Drawing.Point(15, 46);
+            this.lblVersion.Name = "lblVersion";
+            this.lblVersion.Size = new System.Drawing.Size(60, 15);
+            this.lblVersion.TabIndex = 1;
+            this.lblVersion.Text = "Version";
+            //
+            // lblAbout
+            //
+            this.lblAbout.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.lblAbout.Location = new System.Drawing.Point(15, 74);
+            this.lblAbout.Name = "lblAbout";
+            this.lblAbout.Size = new System.Drawing.Size(846, 250);
+            this.lblAbout.TabIndex = 2;
+            this.lblAbout.Text = "Runs your console apps (.bat, .ps1, .exe) hidden, with one tray icon per app.\r\n\r\n" +
+    "\u2022  No spying: nothing about you or your computer is collected.\r\n" +
+    "\u2022  No hidden logging: the only logs are the console output logs, kept on your PC in the settings folder.\r\n" +
+    "\u2022  No internet: the app itself never connects to the internet (your console apps may).\r\n" +
+    "\u2022  No telemetry, no update checks, no ads.\r\n" +
+    "\u2022  Nothing keeps running after you exit: exiting stops the app and every app it started.\r\n" +
+    "     (Closing this window only hides it to the tray. It starts with Windows only if you turn that on.)\r\n" +
+    "\u2022  Free to use at home and at work (MIT License).\r\n" +
+    "\u2022  No warranty: provided \"as is\".";
+            //
+            // lnkGitHub
+            //
+            this.lnkGitHub.AutoSize = true;
+            this.lnkGitHub.Location = new System.Drawing.Point(15, 334);
+            this.lnkGitHub.Name = "lnkGitHub";
+            this.lnkGitHub.Size = new System.Drawing.Size(300, 15);
+            this.lnkGitHub.TabIndex = 3;
+            this.lnkGitHub.TabStop = true;
+            this.lnkGitHub.Text = "https://github.com/Telemok/WinConsolesToTray";
+            this.lnkGitHub.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lnkGitHub_LinkClicked);
             //
             // MainForm
             //
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(884, 509);
-            this.Controls.Add(this.listApps);
-            this.Controls.Add(this.panelBottom);
-            this.Controls.Add(this.toolStrip);
-            this.MinimumSize = new System.Drawing.Size(640, 360);
+            this.ClientSize = new System.Drawing.Size(884, 475);
+            this.Controls.Add(this.tabMain);
+            this.MinimumSize = new System.Drawing.Size(640, 400);
             this.Name = "MainForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "WinConsolesToTray";
             this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.MainForm_FormClosing);
             this.VisibleChanged += new System.EventHandler(this.MainForm_VisibleChanged);
+            this.tabMain.ResumeLayout(false);
+            this.tabPageApps.ResumeLayout(false);
+            this.tabPageApps.PerformLayout();
             this.toolStrip.ResumeLayout(false);
             this.toolStrip.PerformLayout();
-            this.panelBottom.ResumeLayout(false);
-            this.panelBottom.PerformLayout();
+            this.tabPageSettings.ResumeLayout(false);
+            this.tabPageSettings.PerformLayout();
+            this.grpStartup.ResumeLayout(false);
+            this.grpStartup.PerformLayout();
+            this.grpTray.ResumeLayout(false);
+            this.grpTray.PerformLayout();
+            this.grpConsoles.ResumeLayout(false);
+            this.grpConsoles.PerformLayout();
+            this.tabPageLicense.ResumeLayout(false);
+            this.tabPageLicense.PerformLayout();
+            this.tabPageAbout.ResumeLayout(false);
+            this.tabPageAbout.PerformLayout();
             this.ResumeLayout(false);
-            this.PerformLayout();
 
         }
 
         #endregion
 
+        private System.Windows.Forms.TabControl tabMain;
+        private System.Windows.Forms.TabPage tabPageApps;
         private System.Windows.Forms.ToolStrip toolStrip;
         private System.Windows.Forms.ToolStripButton tsbAdd;
         private System.Windows.Forms.ToolStripButton tsbEdit;
@@ -474,16 +687,29 @@ namespace WinConsolesToTray
         private System.Windows.Forms.ColumnHeader colShell;
         private System.Windows.Forms.ColumnHeader colCommand;
         private System.Windows.Forms.ImageList imageList;
-        private System.Windows.Forms.Panel panelBottom;
+        private System.Windows.Forms.Label lblHint;
+        private System.Windows.Forms.TabPage tabPageSettings;
+        private System.Windows.Forms.GroupBox grpStartup;
+        private System.Windows.Forms.CheckBox chkShowOnStart;
         private System.Windows.Forms.CheckBox chkAutorun;
         private System.Windows.Forms.CheckBox chkRestore;
+        private System.Windows.Forms.GroupBox grpTray;
         private System.Windows.Forms.CheckBox chkManagerIcon;
-        private System.Windows.Forms.CheckBox chkNotify;
         private System.Windows.Forms.CheckBox chkStoppedIcons;
+        private System.Windows.Forms.CheckBox chkNotify;
+        private System.Windows.Forms.GroupBox grpConsoles;
         private System.Windows.Forms.CheckBox chkColors;
         private System.Windows.Forms.CheckBox chkKeepOutput;
         private System.Windows.Forms.LinkLabel lnkFolder;
         private System.Windows.Forms.LinkLabel lnkAdmin;
-        private System.Windows.Forms.Label lblHint;
+        private System.Windows.Forms.TabPage tabPageLicense;
+        private System.Windows.Forms.Label lblLicenseTitle;
+        private System.Windows.Forms.LinkLabel lnkLicense;
+        private System.Windows.Forms.TextBox txtLicense;
+        private System.Windows.Forms.TabPage tabPageAbout;
+        private System.Windows.Forms.Label lblAppName;
+        private System.Windows.Forms.Label lblVersion;
+        private System.Windows.Forms.Label lblAbout;
+        private System.Windows.Forms.LinkLabel lnkGitHub;
     }
 }

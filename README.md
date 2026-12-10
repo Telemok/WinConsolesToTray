@@ -38,6 +38,7 @@ Left-click an icon to open its console window. Right-click it for the menu: Paus
 - Interactive shells: leave *Command* and *Script* empty to get a cmd or PowerShell you can type into
 - **Fixed-folder consoles**: run tools from a folder that is not in PATH, e.g. `C:\Users\you\AppData\Local\Android\Sdk\platform-tools` for `adb`, `C:\Program Files\PuTTY\` or a Python folder. Check **Fixed-folder console** in the settings (or drop the folder on the manager list), name it e.g. `ADB`, and type `adb devices` in its console. The folder is also put first in PATH for that console only. **Up/Down** in the input box go through the last 255 unique commands, like in cmd. After `cd`, `pushd` or `D:` the console shows a yellow warning: commands typed in another folder are not remembered and history is off until you click **Back to folder**
 - Job objects: when WinConsolesToTray exits (even if it crashes), all its apps and their children are stopped, so no orphans are left behind
+- Manager window with tabs: **Apps**, **Settings**, **License**, **About**. Setting **Open this window when WinConsolesToTray starts** (on by default; off = start in the tray only)
 - Single instance; drag & drop `.bat`/`.ps1`/`.exe` files onto the manager list
 - **Add from a copied prompt line**: copy `C:\projects\site>npx serve` (or `PS C:\projects\site> npm run dev`) from a console window, then press **Add…** (or Ctrl+V in the manager list). The folder and command are filled in automatically; the **From clipboard** button in the settings dialog does the same at any time
 - **Clone** an app (Ctrl+D) to run a copy with small changes
@@ -109,6 +110,10 @@ On Windows 11, if hidden windows still show up in Windows Terminal, set *Setting
 - Exiting WinConsolesToTray stops all its apps. Closing a console window only hides it.
 - Every start begins with an empty console, so an old error is not mistaken for a new one. The log file keeps all runs. Turn on **Keep output of earlier runs** in the manager to keep them in the console too.
 - Some tools write to a pipe in big blocks (buffering). Python is started with `PYTHONUNBUFFERED=1`. For other tools, use their own "unbuffered" option or the hidden-window mode.
+
+## Privacy
+
+No spying, no hidden logging (only the console output logs in the settings folder, on your PC), no internet access by the app itself, no telemetry, no update checks, no ads. Nothing keeps running after you exit: exiting stops the app and every app it started.
 
 ## License and support
 

@@ -25,6 +25,10 @@ namespace WinConsolesToTray
             Icon = context.AppIcon;
             Text = Program.AppName + (StartupManager.IsElevated ? "  (administrator)" : "");
             lnkAdmin.Visible = !StartupManager.IsElevated;
+            string version = Application.ProductVersion;
+            int plus = version.IndexOf('+');
+            lblVersion.Text = "Version " + (plus > 0 ? version.Substring(0, plus) : version);
+            txtLicense.Text = LicenseText.Mit;
         }
 
         private ConsoleRunner Selected
@@ -55,6 +59,7 @@ namespace WinConsolesToTray
 
             chkAutorun.Checked = autorun;
             chkRestore.Checked = _context.Settings.RestoreRunningApps;
+            chkShowOnStart.Checked = _context.Settings.OpenWindowOnStart;
             chkManagerIcon.Checked = _context.Settings.ShowManagerIcon;
             chkNotify.Checked = _context.Settings.NotifyOnInput && _context.Settings.NotifyOnCrash;
             chkStoppedIcons.Checked = _context.Settings.ShowStoppedIcons;
@@ -647,6 +652,22 @@ namespace WinConsolesToTray
         {
             _context.Settings.KeepPreviousOutput = chkKeepOutput.Checked;
             _context.SaveSettings();
+        }
+
+        private void chkShowOnStart_Click(object sender, EventArgs e)
+        {
+            _context.Settings.OpenWindowOnStart = chkShowOnStart.Checked;
+            _context.SaveSettings();
+        }
+
+        private void lnkLicense_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            ButtonActions.Open(LicenseText.Url);
+        }
+
+        private void lnkGitHub_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            ButtonActions.Open(LicenseText.RepositoryUrl);
         }
 
         private void lnkFolder_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)

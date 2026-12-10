@@ -68,6 +68,8 @@ namespace WinConsolesToTray
     {
         public List<AppConfig> Apps { get; set; } = new List<AppConfig>();
         public bool RestoreRunningApps { get; set; } = true;
+        /// <summary>Open the manager window when WinConsolesToTray starts (otherwise it starts in the tray only).</summary>
+        public bool OpenWindowOnStart { get; set; } = true;
         public bool ShowManagerIcon { get; set; } = true;
         public bool ConfirmExit { get; set; } = true;
         public bool NotifyOnInput { get; set; } = true;

@@ -82,7 +82,7 @@ namespace WinConsolesToTray
                 }
             }
 
-            if (!launchedAtStartup && _entries.Count == 0)
+            if (_settings.OpenWindowOnStart || (!launchedAtStartup && _entries.Count == 0))
             {
                 _invoker.BeginInvoke(new Action(ShowManager));
             }
