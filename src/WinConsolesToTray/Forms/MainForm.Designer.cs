@@ -61,6 +61,7 @@ namespace WinConsolesToTray
             this.chkNotify = new System.Windows.Forms.CheckBox();
             this.chkStoppedIcons = new System.Windows.Forms.CheckBox();
             this.chkColors = new System.Windows.Forms.CheckBox();
+            this.chkKeepOutput = new System.Windows.Forms.CheckBox();
             this.lnkFolder = new System.Windows.Forms.LinkLabel();
             this.lnkAdmin = new System.Windows.Forms.LinkLabel();
             this.lblHint = new System.Windows.Forms.Label();
@@ -289,13 +290,14 @@ namespace WinConsolesToTray
             this.panelBottom.Controls.Add(this.chkNotify);
             this.panelBottom.Controls.Add(this.chkStoppedIcons);
             this.panelBottom.Controls.Add(this.chkColors);
+            this.panelBottom.Controls.Add(this.chkKeepOutput);
             this.panelBottom.Controls.Add(this.lnkFolder);
             this.panelBottom.Controls.Add(this.lnkAdmin);
             this.panelBottom.Controls.Add(this.lblHint);
             this.panelBottom.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.panelBottom.Location = new System.Drawing.Point(0, 377);
             this.panelBottom.Name = "panelBottom";
-            this.panelBottom.Size = new System.Drawing.Size(884, 108);
+            this.panelBottom.Size = new System.Drawing.Size(884, 132);
             this.panelBottom.TabIndex = 2;
             //
             // chkAutorun
@@ -364,6 +366,17 @@ namespace WinConsolesToTray
             this.chkColors.UseVisualStyleBackColor = true;
             this.chkColors.Click += new System.EventHandler(this.chkColors_Click);
             //
+            // chkKeepOutput
+            //
+            this.chkKeepOutput.AutoSize = true;
+            this.chkKeepOutput.Location = new System.Drawing.Point(12, 80);
+            this.chkKeepOutput.Name = "chkKeepOutput";
+            this.chkKeepOutput.Size = new System.Drawing.Size(330, 19);
+            this.chkKeepOutput.TabIndex = 9;
+            this.chkKeepOutput.Text = "Keep output of earlier runs in the console (otherwise each start begins empty)";
+            this.chkKeepOutput.UseVisualStyleBackColor = true;
+            this.chkKeepOutput.Click += new System.EventHandler(this.chkKeepOutput_Click);
+            //
             // lnkFolder
             //
             this.lnkFolder.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
@@ -393,7 +406,7 @@ namespace WinConsolesToTray
             this.lblHint.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
             | System.Windows.Forms.AnchorStyles.Right)));
             this.lblHint.ForeColor = System.Drawing.SystemColors.GrayText;
-            this.lblHint.Location = new System.Drawing.Point(12, 82);
+            this.lblHint.Location = new System.Drawing.Point(12, 106);
             this.lblHint.Name = "lblHint";
             this.lblHint.Size = new System.Drawing.Size(860, 18);
             this.lblHint.TabIndex = 6;
@@ -403,7 +416,7 @@ namespace WinConsolesToTray
             //
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(884, 485);
+            this.ClientSize = new System.Drawing.Size(884, 509);
             this.Controls.Add(this.listApps);
             this.Controls.Add(this.panelBottom);
             this.Controls.Add(this.toolStrip);
@@ -456,6 +469,7 @@ namespace WinConsolesToTray
         private System.Windows.Forms.CheckBox chkNotify;
         private System.Windows.Forms.CheckBox chkStoppedIcons;
         private System.Windows.Forms.CheckBox chkColors;
+        private System.Windows.Forms.CheckBox chkKeepOutput;
         private System.Windows.Forms.LinkLabel lnkFolder;
         private System.Windows.Forms.LinkLabel lnkAdmin;
         private System.Windows.Forms.Label lblHint;

@@ -102,6 +102,7 @@ On Windows 11, if hidden windows still show up in Windows Terminal, set *Setting
 - If your apps need admin rights, use **Restart as administrator** in the manager icon menu. If you then turn on **Start with Windows**, it is registered as an elevated scheduled task, so there is no UAC prompt at logon.
 - Settings are in `%AppData%\WinConsolesToTray\settings.json` (input history in `history\`, output logs in `logs\`). For portable mode, put a `settings.json` (it can contain just `{}`) next to the exe.
 - Exiting WinConsolesToTray stops all its apps. Closing a console window only hides it.
+- Every start begins with an empty console, so an old error is not mistaken for a new one. The log file keeps all runs. Turn on **Keep output of earlier runs** in the manager to keep them in the console too.
 - Some tools write to a pipe in big blocks (buffering). Python is started with `PYTHONUNBUFFERED=1`. For other tools, use their own "unbuffered" option or the hidden-window mode.
 
 ## License and support

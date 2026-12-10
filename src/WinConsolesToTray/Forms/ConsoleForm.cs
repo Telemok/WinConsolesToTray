@@ -38,6 +38,7 @@ namespace WinConsolesToTray
             _runner.OutputReceived += Runner_OutputReceived;
             _runner.StateChanged += Runner_StateChanged;
             _runner.ScreenChanged += Runner_ScreenChanged;
+            _runner.OutputCleared += Runner_OutputCleared;
             ReloadFromRunner();
         }
 
@@ -49,6 +50,7 @@ namespace WinConsolesToTray
                 _runner.OutputReceived -= Runner_OutputReceived;
                 _runner.StateChanged -= Runner_StateChanged;
                 _runner.ScreenChanged -= Runner_ScreenChanged;
+                _runner.OutputCleared -= Runner_OutputCleared;
             }
         }
 
@@ -85,6 +87,13 @@ namespace WinConsolesToTray
 
             AppendChunk(chunk);
             ScrollIfNeeded();
+        }
+
+        private void Runner_OutputCleared(object sender, EventArgs e)
+        {
+            rtbOutput.Clear();
+            _needsFullRender = false;
+            _buttonsKey = null;
         }
 
         private void Runner_ScreenChanged(object sender, EventArgs e)
@@ -429,7 +438,6 @@ namespace WinConsolesToTray
         private void tsbClear_Click(object sender, EventArgs e)
         {
             _runner.ClearOutput();
-            rtbOutput.Clear();
         }
 
         private void tsbLog_Click(object sender, EventArgs e)

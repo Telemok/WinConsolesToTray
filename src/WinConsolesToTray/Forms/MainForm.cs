@@ -59,6 +59,7 @@ namespace WinConsolesToTray
             chkNotify.Checked = _context.Settings.NotifyOnInput && _context.Settings.NotifyOnCrash;
             chkStoppedIcons.Checked = _context.Settings.ShowStoppedIcons;
             chkColors.Checked = _context.Settings.AskAppsForColors;
+            chkKeepOutput.Checked = _context.Settings.KeepPreviousOutput;
         }
 
         /// <summary>Updates rows in place (called by the tray timer twice per second).</summary>
@@ -389,6 +390,12 @@ namespace WinConsolesToTray
         private void chkColors_Click(object sender, EventArgs e)
         {
             _context.Settings.AskAppsForColors = chkColors.Checked;
+            _context.SaveSettings();
+        }
+
+        private void chkKeepOutput_Click(object sender, EventArgs e)
+        {
+            _context.Settings.KeepPreviousOutput = chkKeepOutput.Checked;
             _context.SaveSettings();
         }
 

@@ -72,6 +72,8 @@ namespace WinConsolesToTray
         /// Off by default because some apps behave differently with them.
         /// </summary>
         public bool AskAppsForColors { get; set; }
+        /// <summary>Keep the output of earlier runs in the console view. Off: every start begins with an empty console (the log file keeps everything).</summary>
+        public bool KeepPreviousOutput { get; set; }
         /// <summary>No output for this long + an unfinished last line = "waiting for input".</summary>
         public int StdinIdleMs { get; set; } = 700;
         /// <summary>How many characters of output each console keeps in memory.</summary>

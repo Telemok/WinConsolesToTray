@@ -71,6 +71,9 @@ namespace WinConsolesToTray
         /// <summary>New text for the console view (captured mode).</summary>
         public event EventHandler<OutputChunk> OutputReceived;
 
+        /// <summary>The output buffer was cleared (new run or "Clear").</summary>
+        public event EventHandler OutputCleared;
+
         /// <summary>The hidden console's screen text changed (hidden-window mode).</summary>
         public event EventHandler ScreenChanged;
 
@@ -299,6 +302,13 @@ namespace WinConsolesToTray
             }
 
             ReloadDirectives();
+            if (!Settings.KeepPreviousOutput)
+            {
+                // a new run starts with an empty console, so old errors are not mistaken for new ones
+                ClearBuffer();
+                _urls.Clear();
+            }
+
             _userStopped = false;
             _paused = false;
             _waitingInput = false;
@@ -697,9 +707,19 @@ namespace WinConsolesToTray
 
         public void ClearOutput()
         {
+            ClearBuffer();
+            RaiseStateChanged();
+        }
+
+        private void ClearBuffer()
+        {
             _buffer.Clear();
             _bufferChars = 0;
-            RaiseStateChanged();
+            EventHandler h = OutputCleared;
+            if (h != null)
+            {
+                h(this, EventArgs.Empty);
+            }
         }
 
         // =====================================================================
