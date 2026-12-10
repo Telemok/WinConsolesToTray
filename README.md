@@ -54,8 +54,17 @@ Or from the command line:
 
 ```bat
 dotnet build -c Release
-dotnet publish src\WinConsolesToTray -c Release -r win-x64 --self-contained false -o publish
 ```
+
+### Release build (one small exe)
+
+Visual Studio: right-click the project → **Publish…** → **FolderProfile** → **Publish**. Or:
+
+```bat
+dotnet publish src\WinConsolesToTray -p:PublishProfile=FolderProfile
+```
+
+The result is a single `src\WinConsolesToTray\bin\Release\net8.0-windows\publish\WinConsolesToTray.exe` of a few hundred KB. It needs the [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0) (Windows offers the download if it is missing).
 
 The project targets `net8.0-windows`. If you have the .NET 10 SDK, you can change `<TargetFramework>` to `net10.0-windows` in `src\WinConsolesToTray\WinConsolesToTray.csproj`.
 

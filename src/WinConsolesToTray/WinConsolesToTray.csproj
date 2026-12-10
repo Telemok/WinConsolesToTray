@@ -24,6 +24,8 @@
     <Content Include="..\..\examples\**\*.*">
       <Link>examples\%(RecursiveDir)%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <!-- examples are for trying the app in Visual Studio; the release is just the exe -->
+      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
     </Content>
   </ItemGroup>
 
