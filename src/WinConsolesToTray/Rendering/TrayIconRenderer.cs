@@ -123,8 +123,7 @@ namespace WinConsolesToTray
                 Array.Resize(ref lines, 3);
             }
 
-            string joined = string.Join("", lines);
-            if (PixelFont.CanRender(joined) && DrawPixelText(bmp, lines, area, color))
+            if (DrawPixelText(bmp, lines, area, color))
             {
                 return;
             }
@@ -132,59 +131,75 @@ namespace WinConsolesToTray
             DrawGdiText(g, lines, area, color);
         }
 
-        /// <summary>Pixel font, as large as fits. Returns false if it does not fit even at scale 1.</summary>
+        /// <summary>
+        /// Uses the first pixel font that fits with a 1 px gap between letters:
+        /// the 4x6 font (up to 3 characters per line on a 16 px icon), else the 3x5 font (4 characters).
+        /// Letters without a gap are only a last resort. Bigger icons (24/32 px) scale the font up.
+        /// Returns false if no pixel font can draw the text.
+        /// </summary>
         private static bool DrawPixelText(Bitmap bmp, string[] lines, Rectangle area, Color color)
         {
-            int n = lines.Length;
-            int spacing = 1;
-            int maxW = 0;
-            foreach (string l in lines)
+            string joined = string.Join("", lines);
+            for (int spacing = 1; spacing >= 0; spacing--)
             {
-                maxW = Math.Max(maxW, PixelFont.MeasureWidth(l, 1));
-            }
-
-            if (maxW > area.Width)
-            {
-                // try without spacing between letters
-                spacing = 0;
-                maxW = 0;
-                foreach (string l in lines)
+                foreach (PixelFont font in PixelFont.All)
                 {
-                    maxW = Math.Max(maxW, PixelFont.MeasureWidth(l, 0));
-                }
-            }
-
-            int scale = 0;
-            for (int s = 4; s >= 1; s--)
-            {
-                int h = (n * PixelFont.Height * s) + ((n - 1) * s);
-                if (maxW * s <= area.Width && h <= area.Height)
-                {
-                    scale = s;
-                    break;
-                }
-            }
-
-            if (scale == 0)
-            {
-                return false;
-            }
-
-            int totalH = (n * PixelFont.Height * scale) + ((n - 1) * scale);
-            int y = area.Top + Math.Max(0, (area.Height - totalH + 1) / 2);
-            foreach (string line in lines)
-            {
-                int w = PixelFont.MeasureWidth(line, spacing) * scale;
-                int x = area.Left + Math.Max(0, (area.Width - w + 1) / 2);
-                foreach (char c in line)
-                {
-                    string[] glyph;
-                    if (!PixelFont.TryGetGlyph(c, out glyph))
+                    if (!font.CanRender(joined))
                     {
                         continue;
                     }
 
-                    for (int gy = 0; gy < PixelFont.Height; gy++)
+                    int scale = FitScale(font, lines, area, spacing);
+                    if (scale > 0)
+                    {
+                        DrawWith(font, scale, spacing, bmp, lines, area, color);
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private static int FitScale(PixelFont font, string[] lines, Rectangle area, int spacing)
+        {
+            int n = lines.Length;
+            int maxW = 0;
+            foreach (string l in lines)
+            {
+                maxW = Math.Max(maxW, font.MeasureWidth(l, spacing));
+            }
+
+            for (int s = 4; s >= 1; s--)
+            {
+                int h = (n * font.Height * s) + ((n - 1) * s);
+                if (maxW * s <= area.Width && h <= area.Height)
+                {
+                    return s;
+                }
+            }
+
+            return 0;
+        }
+
+        private static void DrawWith(PixelFont font, int scale, int spacing, Bitmap bmp, string[] lines, Rectangle area, Color color)
+        {
+            int n = lines.Length;
+            int totalH = (n * font.Height * scale) + ((n - 1) * scale);
+            int y = area.Top + Math.Max(0, (area.Height - totalH + 1) / 2);
+            foreach (string line in lines)
+            {
+                int w = font.MeasureWidth(line, spacing) * scale;
+                int x = area.Left + Math.Max(0, (area.Width - w + 1) / 2);
+                foreach (char c in line)
+                {
+                    string[] glyph;
+                    if (!font.TryGetGlyph(c, out glyph))
+                    {
+                        continue;
+                    }
+
+                    for (int gy = 0; gy < font.Height; gy++)
                     {
                         for (int gx = 0; gx < glyph[gy].Length; gx++)
                         {
@@ -211,10 +226,8 @@ namespace WinConsolesToTray
                     x += (glyph[0].Length + spacing) * scale;
                 }
 
-                y += (PixelFont.Height + 1) * scale;
+                y += (font.Height + 1) * scale;
             }
-
-            return true;
         }
 
         /// <summary>Fallback for characters the pixel font does not have (e.g. Cyrillic): system font, squeezed to fit.</summary>
