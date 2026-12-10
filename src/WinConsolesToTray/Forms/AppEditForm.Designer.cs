@@ -53,6 +53,11 @@ namespace WinConsolesToTray
             this.chkAutostart = new System.Windows.Forms.CheckBox();
             this.chkRestart = new System.Windows.Forms.CheckBox();
             this.chkShowIcon = new System.Windows.Forms.CheckBox();
+            this.tabScript = new System.Windows.Forms.TabControl();
+            this.tabPageScript = new System.Windows.Forms.TabPage();
+            this.lblScriptHint = new System.Windows.Forms.Label();
+            this.txtScript = new System.Windows.Forms.TextBox();
+            this.tabPageDirectives = new System.Windows.Forms.TabPage();
             this.lblDirectives = new System.Windows.Forms.Label();
             this.txtDirectives = new System.Windows.Forms.TextBox();
             this.lblScriptInfo = new System.Windows.Forms.Label();
@@ -61,6 +66,9 @@ namespace WinConsolesToTray
             this.btnCancel = new System.Windows.Forms.Button();
             this.toolTip = new System.Windows.Forms.ToolTip(this.components);
             ((System.ComponentModel.ISupportInitialize)(this.picPreview)).BeginInit();
+            this.tabScript.SuspendLayout();
+            this.tabPageScript.SuspendLayout();
+            this.tabPageDirectives.SuspendLayout();
             this.SuspendLayout();
             //
             // lblName
@@ -324,14 +332,81 @@ namespace WinConsolesToTray
             this.chkShowIcon.Text = "Own icon in the tray";
             this.chkShowIcon.UseVisualStyleBackColor = true;
             //
+            // tabScript
+            //
+            this.tabScript.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom)
+            | System.Windows.Forms.AnchorStyles.Left)
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.tabScript.Controls.Add(this.tabPageScript);
+            this.tabScript.Controls.Add(this.tabPageDirectives);
+            this.tabScript.Location = new System.Drawing.Point(12, 282);
+            this.tabScript.Name = "tabScript";
+            this.tabScript.SelectedIndex = 0;
+            this.tabScript.Size = new System.Drawing.Size(616, 210);
+            this.tabScript.TabIndex = 23;
+            //
+            // tabPageScript
+            //
+            this.tabPageScript.Controls.Add(this.lblScriptHint);
+            this.tabPageScript.Controls.Add(this.txtScript);
+            this.tabPageScript.Location = new System.Drawing.Point(4, 24);
+            this.tabPageScript.Name = "tabPageScript";
+            this.tabPageScript.Padding = new System.Windows.Forms.Padding(3);
+            this.tabPageScript.Size = new System.Drawing.Size(608, 182);
+            this.tabPageScript.TabIndex = 0;
+            this.tabPageScript.Text = "Script (instead of a .bat file)";
+            this.tabPageScript.UseVisualStyleBackColor = true;
+            //
+            // lblScriptHint
+            //
+            this.lblScriptHint.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.lblScriptHint.ForeColor = System.Drawing.SystemColors.GrayText;
+            this.lblScriptHint.Location = new System.Drawing.Point(6, 5);
+            this.lblScriptHint.Name = "lblScriptHint";
+            this.lblScriptHint.Size = new System.Drawing.Size(596, 18);
+            this.lblScriptHint.TabIndex = 0;
+            this.lblScriptHint.Text = "Runs when Command is empty. cmd by default; choose PowerShell above for a PowerShell script.";
+            //
+            // txtScript
+            //
+            this.txtScript.AcceptsReturn = true;
+            this.txtScript.AcceptsTab = true;
+            this.txtScript.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom)
+            | System.Windows.Forms.AnchorStyles.Left)
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.txtScript.Font = new System.Drawing.Font("Consolas", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
+            this.txtScript.Location = new System.Drawing.Point(6, 26);
+            this.txtScript.Multiline = true;
+            this.txtScript.Name = "txtScript";
+            this.txtScript.PlaceholderText = "@echo off\r\nrem WinConsolesToTray label \"WEB\\n8080\"\r\ncd /d C:\\projects\\site\r\nnpx serve -l 8080";
+            this.txtScript.ScrollBars = System.Windows.Forms.ScrollBars.Both;
+            this.txtScript.Size = new System.Drawing.Size(596, 150);
+            this.txtScript.TabIndex = 1;
+            this.txtScript.WordWrap = false;
+            this.txtScript.TextChanged += new System.EventHandler(this.AnyField_Changed);
+            //
+            // tabPageDirectives
+            //
+            this.tabPageDirectives.Controls.Add(this.lblDirectives);
+            this.tabPageDirectives.Controls.Add(this.txtDirectives);
+            this.tabPageDirectives.Location = new System.Drawing.Point(4, 24);
+            this.tabPageDirectives.Name = "tabPageDirectives";
+            this.tabPageDirectives.Padding = new System.Windows.Forms.Padding(3);
+            this.tabPageDirectives.Size = new System.Drawing.Size(608, 182);
+            this.tabPageDirectives.TabIndex = 1;
+            this.tabPageDirectives.Text = "Extra directives";
+            this.tabPageDirectives.UseVisualStyleBackColor = true;
+            //
             // lblDirectives
             //
             this.lblDirectives.AutoSize = true;
-            this.lblDirectives.Location = new System.Drawing.Point(12, 286);
+            this.lblDirectives.ForeColor = System.Drawing.SystemColors.GrayText;
+            this.lblDirectives.Location = new System.Drawing.Point(6, 5);
             this.lblDirectives.Name = "lblDirectives";
             this.lblDirectives.Size = new System.Drawing.Size(445, 15);
-            this.lblDirectives.TabIndex = 23;
-            this.lblDirectives.Text = "Extra directives (one per line; same as \"rem WinConsolesToTray …\" lines in a script):";
+            this.lblDirectives.TabIndex = 0;
+            this.lblDirectives.Text = "One per line; same as \"rem WinConsolesToTray …\" lines in a script:";
             //
             // txtDirectives
             //
@@ -340,13 +415,13 @@ namespace WinConsolesToTray
             | System.Windows.Forms.AnchorStyles.Left)
             | System.Windows.Forms.AnchorStyles.Right)));
             this.txtDirectives.Font = new System.Drawing.Font("Consolas", 9.75F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
-            this.txtDirectives.Location = new System.Drawing.Point(12, 305);
+            this.txtDirectives.Location = new System.Drawing.Point(6, 26);
             this.txtDirectives.Multiline = true;
             this.txtDirectives.Name = "txtDirectives";
             this.txtDirectives.PlaceholderText = "button \"Open site\" open \"http://localhost:8080\"\r\nbutton \"Copy URL\" copy \"http://localhost:8080\"\r\ntextbox \"URL\" \"http://localhost:8080\"";
             this.txtDirectives.ScrollBars = System.Windows.Forms.ScrollBars.Both;
-            this.txtDirectives.Size = new System.Drawing.Size(616, 140);
-            this.txtDirectives.TabIndex = 24;
+            this.txtDirectives.Size = new System.Drawing.Size(596, 150);
+            this.txtDirectives.TabIndex = 1;
             this.txtDirectives.WordWrap = false;
             this.txtDirectives.TextChanged += new System.EventHandler(this.AnyField_Changed);
             //
@@ -355,7 +430,7 @@ namespace WinConsolesToTray
             this.lblScriptInfo.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)
             | System.Windows.Forms.AnchorStyles.Right)));
             this.lblScriptInfo.ForeColor = System.Drawing.SystemColors.GrayText;
-            this.lblScriptInfo.Location = new System.Drawing.Point(12, 450);
+            this.lblScriptInfo.Location = new System.Drawing.Point(12, 497);
             this.lblScriptInfo.Name = "lblScriptInfo";
             this.lblScriptInfo.Size = new System.Drawing.Size(616, 48);
             this.lblScriptInfo.TabIndex = 25;
@@ -365,9 +440,7 @@ namespace WinConsolesToTray
             //
             this.chkStartNow.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
             this.chkStartNow.AutoSize = true;
-            this.chkStartNow.Checked = true;
-            this.chkStartNow.CheckState = System.Windows.Forms.CheckState.Checked;
-            this.chkStartNow.Location = new System.Drawing.Point(12, 512);
+            this.chkStartNow.Location = new System.Drawing.Point(12, 559);
             this.chkStartNow.Name = "chkStartNow";
             this.chkStartNow.Size = new System.Drawing.Size(77, 19);
             this.chkStartNow.TabIndex = 26;
@@ -377,7 +450,7 @@ namespace WinConsolesToTray
             // btnOK
             //
             this.btnOK.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnOK.Location = new System.Drawing.Point(434, 508);
+            this.btnOK.Location = new System.Drawing.Point(434, 555);
             this.btnOK.Name = "btnOK";
             this.btnOK.Size = new System.Drawing.Size(94, 27);
             this.btnOK.TabIndex = 27;
@@ -389,7 +462,7 @@ namespace WinConsolesToTray
             //
             this.btnCancel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.btnCancel.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-            this.btnCancel.Location = new System.Drawing.Point(534, 508);
+            this.btnCancel.Location = new System.Drawing.Point(534, 555);
             this.btnCancel.Name = "btnCancel";
             this.btnCancel.Size = new System.Drawing.Size(94, 27);
             this.btnCancel.TabIndex = 28;
@@ -402,7 +475,7 @@ namespace WinConsolesToTray
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.CancelButton = this.btnCancel;
-            this.ClientSize = new System.Drawing.Size(640, 547);
+            this.ClientSize = new System.Drawing.Size(640, 594);
             this.Controls.Add(this.lblName);
             this.Controls.Add(this.txtName);
             this.Controls.Add(this.btnFromClipboard);
@@ -427,21 +500,25 @@ namespace WinConsolesToTray
             this.Controls.Add(this.chkAutostart);
             this.Controls.Add(this.chkRestart);
             this.Controls.Add(this.chkShowIcon);
-            this.Controls.Add(this.lblDirectives);
-            this.Controls.Add(this.txtDirectives);
+            this.Controls.Add(this.tabScript);
             this.Controls.Add(this.lblScriptInfo);
             this.Controls.Add(this.chkStartNow);
             this.Controls.Add(this.btnOK);
             this.Controls.Add(this.btnCancel);
             this.MaximizeBox = false;
             this.MinimizeBox = false;
-            this.MinimumSize = new System.Drawing.Size(560, 520);
+            this.MinimumSize = new System.Drawing.Size(560, 600);
             this.Name = "AppEditForm";
             this.ShowIcon = false;
             this.ShowInTaskbar = true;
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "Console app settings";
             ((System.ComponentModel.ISupportInitialize)(this.picPreview)).EndInit();
+            this.tabScript.ResumeLayout(false);
+            this.tabPageScript.ResumeLayout(false);
+            this.tabPageScript.PerformLayout();
+            this.tabPageDirectives.ResumeLayout(false);
+            this.tabPageDirectives.PerformLayout();
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -473,6 +550,11 @@ namespace WinConsolesToTray
         private System.Windows.Forms.CheckBox chkAutostart;
         private System.Windows.Forms.CheckBox chkRestart;
         private System.Windows.Forms.CheckBox chkShowIcon;
+        private System.Windows.Forms.TabControl tabScript;
+        private System.Windows.Forms.TabPage tabPageScript;
+        private System.Windows.Forms.Label lblScriptHint;
+        private System.Windows.Forms.TextBox txtScript;
+        private System.Windows.Forms.TabPage tabPageDirectives;
         private System.Windows.Forms.Label lblDirectives;
         private System.Windows.Forms.TextBox txtDirectives;
         private System.Windows.Forms.Label lblScriptInfo;

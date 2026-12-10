@@ -33,7 +33,8 @@ Left-click an icon to open its console window. Right-click it for the menu: Paus
 - **History**: input history per app (Up/Down in the input box), output log files, and the apps that were running are started again next time
 - **Start with Windows** (registry, or a Task Scheduler task with admin rights when running as administrator, so there is no UAC prompt at logon)
 - **Restart on crash** with back-off
-- Interactive shells: leave *Command* empty to get a cmd or PowerShell you can type into
+- **Built-in scripts**: no `.bat` file needed. Leave *Command* empty and write the script in the **Script** tab of the app settings (cmd by default, or PowerShell when you choose it as the shell). Directives like `rem WinConsolesToTray label "WEB\n8080"` work there too
+- Interactive shells: leave *Command* and *Script* empty to get a cmd or PowerShell you can type into
 - Job objects: when WinConsolesToTray exits (even if it crashes), all its apps and their children are stopped, so no orphans are left behind
 - Single instance; drag & drop `.bat`/`.ps1`/`.exe` files onto the manager list
 - **Add from a copied prompt line**: copy `C:\projects\site>npx serve` (or `PS C:\projects\site> npm run dev`) from a console window, then press **Add…** (or Ctrl+V in the manager list). The folder and command are filled in automatically; the **From clipboard** button in the settings dialog does the same at any time

@@ -10,7 +10,7 @@ namespace WinConsolesToTray
     public partial class MainForm : Form
     {
         private readonly TrayApplicationContext _context;
-        private string _imagesKey;
+        private List<string> _imageKeys;
 
         public MainForm()
         {
@@ -62,13 +62,22 @@ namespace WinConsolesToTray
             chkKeepOutput.Checked = _context.Settings.KeepPreviousOutput;
         }
 
-        /// <summary>Updates rows in place (called by the tray timer twice per second).</summary>
+        /// <summary>
+        /// Updates rows in place (called by the tray timer twice per second).
+        /// Only cells whose text really changed are touched, and the list is only frozen
+        /// (BeginUpdate) when rows are added or removed - this avoids flicker.
+        /// </summary>
         public void RefreshList()
         {
             var runners = new List<ConsoleRunner>(_context.Runners);
             UpdateImages(runners);
 
-            listApps.BeginUpdate();
+            bool structural = listApps.Items.Count != runners.Count;
+            if (structural)
+            {
+                listApps.BeginUpdate();
+            }
+
             try
             {
                 while (listApps.Items.Count > runners.Count)
@@ -87,7 +96,7 @@ namespace WinConsolesToTray
                         r.IsRunning ? r.CpuPercent.ToString("0.0") + "%" : "",
                         r.IsRunning ? r.ProcessId.ToString() : "",
                         r.CurrentShell.ToString(),
-                        string.IsNullOrEmpty(r.Config.Command) ? "(interactive)" : r.Config.Command + (string.IsNullOrEmpty(r.Config.Arguments) ? "" : " " + r.Config.Arguments)
+                        CommandColumn(r.Config)
                     };
 
                     ListViewItem item;
@@ -106,8 +115,16 @@ namespace WinConsolesToTray
                         listApps.Items.Add(item);
                     }
 
-                    item.Tag = r;
-                    item.ImageIndex = i;
+                    if (item.Tag != r)
+                    {
+                        item.Tag = r;
+                    }
+
+                    if (item.ImageIndex != i)
+                    {
+                        item.ImageIndex = i;
+                    }
+
                     for (int c = 0; c < cells.Length; c++)
                     {
                         if (item.SubItems[c].Text != cells[c])
@@ -119,38 +136,73 @@ namespace WinConsolesToTray
             }
             finally
             {
-                listApps.EndUpdate();
+                if (structural)
+                {
+                    listApps.EndUpdate();
+                }
             }
 
             UpdateButtons();
         }
 
-        private void UpdateImages(List<ConsoleRunner> runners)
+        private static string CommandColumn(AppConfig c)
         {
-            var keyParts = new List<string>();
-            foreach (ConsoleRunner r in runners)
+            if (CommandBuilder.IsInlineScript(c))
             {
-                keyParts.Add(r.EffectiveLabel + "|" + r.State + "|" + (int)(r.CpuPercent / 5));
+                int lines = c.Script.Replace("\r", "").TrimEnd('\n').Split('\n').Length;
+                return "(built-in script, " + lines + " line" + (lines == 1 ? "" : "s") + ")";
             }
 
-            string key = string.Join(";", keyParts.ToArray());
-            if (key == _imagesKey)
+            if (string.IsNullOrEmpty(c.Command))
             {
+                return "(interactive)";
+            }
+
+            return c.Command + (string.IsNullOrEmpty(c.Arguments) ? "" : " " + c.Arguments);
+        }
+
+        /// <summary>Redraws only the small icons that changed (label, state or a 5% CPU step).</summary>
+        private void UpdateImages(List<ConsoleRunner> runners)
+        {
+            var keys = new List<string>();
+            foreach (ConsoleRunner r in runners)
+            {
+                keys.Add(r.EffectiveLabel + "|" + r.State + "|" + (int)(r.CpuPercent / 5));
+            }
+
+            if (_imageKeys == null || _imageKeys.Count != keys.Count)
+            {
+                imageList.Images.Clear();
+                foreach (ConsoleRunner r in runners)
+                {
+                    using (Bitmap bmp = TrayIconRenderer.Render(16, r.EffectiveLabel, r.State, r.CpuPercent, true))
+                    {
+                        imageList.Images.Add(bmp);
+                    }
+                }
+
+                _imageKeys = keys;
                 return;
             }
 
-            _imagesKey = key;
-            var images = new List<Image>();
-            foreach (ConsoleRunner r in runners)
+            for (int i = 0; i < keys.Count; i++)
             {
-                images.Add(TrayIconRenderer.Render(16, r.EffectiveLabel, r.State, r.CpuPercent, true));
-            }
+                if (keys[i] == _imageKeys[i])
+                {
+                    continue;
+                }
 
-            imageList.Images.Clear();
-            foreach (Image img in images)
-            {
-                imageList.Images.Add(img);
-                img.Dispose();
+                ConsoleRunner r = runners[i];
+                using (Bitmap bmp = TrayIconRenderer.Render(16, r.EffectiveLabel, r.State, r.CpuPercent, true))
+                {
+                    imageList.Images[i] = bmp;
+                }
+
+                _imageKeys[i] = keys[i];
+                if (i < listApps.Items.Count)
+                {
+                    listApps.RedrawItems(i, i, true);
+                }
             }
         }
 
@@ -302,7 +354,7 @@ namespace WinConsolesToTray
             }
 
             ConsoleRunner copy = _context.CloneApp(Selected, this);
-            _imagesKey = null;
+            _imageKeys = null;
             RefreshList();
             if (copy != null)
             {
@@ -378,7 +430,7 @@ namespace WinConsolesToTray
             }
 
             _context.MoveApp(r, delta);
-            _imagesKey = null;
+            _imageKeys = null;
             RefreshList();
             SelectRunner(r);
         }

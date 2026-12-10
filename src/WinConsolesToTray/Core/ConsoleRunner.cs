@@ -202,6 +202,11 @@ namespace WinConsolesToTray
                     return Path.GetFileNameWithoutExtension(script);
                 }
 
+                if (CommandBuilder.IsInlineScript(Config))
+                {
+                    return "Script";
+                }
+
                 return string.IsNullOrWhiteSpace(Config.Command) ? CurrentShell.ToString() : Config.Command;
             }
         }

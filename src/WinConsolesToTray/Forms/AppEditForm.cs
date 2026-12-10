@@ -68,6 +68,11 @@ namespace WinConsolesToTray
             chkRestart.Checked = _config.RestartOnCrash;
             chkShowIcon.Checked = _config.ShowTrayIcon;
             txtDirectives.Text = (_config.ExtraDirectives ?? "").Replace("\r\n", "\n").Replace("\n", "\r\n");
+            txtScript.Text = (_config.Script ?? "").Replace("\r\n", "\n").Replace("\n", "\r\n");
+            if (!string.IsNullOrWhiteSpace(_config.ExtraDirectives) && string.IsNullOrWhiteSpace(_config.Script))
+            {
+                tabScript.SelectedTab = tabPageDirectives;
+            }
             UpdateInfo();
         }
 
@@ -86,6 +91,7 @@ namespace WinConsolesToTray
             c.RestartOnCrash = chkRestart.Checked;
             c.ShowTrayIcon = chkShowIcon.Checked;
             c.ExtraDirectives = txtDirectives.Text.Replace("\r\n", "\n");
+            c.Script = txtScript.Text.Replace("\r\n", "\n");
             return c;
         }
 
@@ -101,9 +107,17 @@ namespace WinConsolesToTray
             ScriptDirectives d = ScriptDirectives.ForApp(c);
             var sb = new StringBuilder();
             string script = CommandBuilder.ResolveScriptPath(c);
-            if (c.Command.Length == 0)
+            if (CommandBuilder.IsInlineScript(c))
             {
-                sb.Append("Interactive shell. ");
+                sb.Append("Built-in script. ");
+            }
+            else if (c.Command.Length == 0)
+            {
+                sb.Append("Interactive shell (no command, no script). ");
+            }
+            else if (!string.IsNullOrWhiteSpace(c.Script))
+            {
+                sb.Append("\u26A0 The built-in script is not used because Command is set. ");
             }
             else if (script == null && (c.Command.EndsWith(".bat", StringComparison.OrdinalIgnoreCase) || c.Command.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase) || c.Command.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase)))
             {
@@ -263,7 +277,10 @@ namespace WinConsolesToTray
             if (c.Name.Length == 0)
             {
                 string script = CommandBuilder.ResolveScriptPath(c);
-                c.Name = script != null ? Path.GetFileNameWithoutExtension(script) : (c.Command.Length > 0 ? c.Command : c.Shell == ShellKind.PowerShell || c.Shell == ShellKind.Pwsh ? "PowerShell" : "cmd");
+                c.Name = script != null ? Path.GetFileNameWithoutExtension(script)
+                    : c.Command.Length > 0 ? c.Command
+                    : CommandBuilder.IsInlineScript(c) ? "Script"
+                    : c.Shell == ShellKind.PowerShell || c.Shell == ShellKind.Pwsh ? "PowerShell" : "cmd";
             }
 
             Result = c;

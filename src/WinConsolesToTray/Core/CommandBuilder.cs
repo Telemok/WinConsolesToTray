@@ -24,6 +24,35 @@ namespace WinConsolesToTray
     {
         private const string PsUtf8 = "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; $OutputEncoding=[System.Text.Encoding]::UTF8; ";
 
+        /// <summary>The app runs its built-in script (Command is empty, Script is not).</summary>
+        public static bool IsInlineScript(AppConfig app)
+        {
+            return string.IsNullOrWhiteSpace(app.Command) && !string.IsNullOrWhiteSpace(app.Script);
+        }
+
+        /// <summary>Where the built-in script is written before it runs: %AppData%\WinConsolesToTray\scripts\&lt;id&gt;.cmd or .ps1</summary>
+        public static string InlineScriptPath(AppConfig app, ShellKind shell)
+        {
+            string ext = shell == ShellKind.PowerShell || shell == ShellKind.Pwsh ? ".ps1" : ".cmd";
+            return Path.Combine(SettingsStore.Folder, "scripts", app.Id + ext);
+        }
+
+        /// <summary>Writes the built-in script to its file. cmd: CRLF, no BOM; PowerShell: UTF-8 with BOM (so Windows PowerShell 5 reads it right).</summary>
+        private static string WriteInlineScript(AppConfig app, ShellKind shell)
+        {
+            string path = InlineScriptPath(app, shell);
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            string text = (app.Script ?? "").Replace("\r\n", "\n").Replace("\r", "\n").Replace("\n", "\r\n");
+            if (!text.EndsWith("\r\n", StringComparison.Ordinal))
+            {
+                text += "\r\n";
+            }
+
+            bool ps = path.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase);
+            File.WriteAllText(path, text, new UTF8Encoding(ps));
+            return path;
+        }
+
         /// <summary>Full path of the script/exe if Command points to an existing file, otherwise null.</summary>
         public static string ResolveScriptPath(AppConfig app)
         {
@@ -68,6 +97,11 @@ namespace WinConsolesToTray
             if (d != null && d.Shell.HasValue && d.Shell.Value != ShellKind.Auto)
             {
                 return d.Shell.Value;
+            }
+
+            if (IsInlineScript(app))
+            {
+                return ShellKind.Cmd;
             }
 
             string script = ResolveScriptPath(app);
@@ -146,15 +180,21 @@ namespace WinConsolesToTray
 
             plan.Encoding = ResolveEncoding(encodingName);
             bool utf8 = plan.Encoding.CodePage == 65001;
-            plan.ScriptPath = ResolveScriptPath(app);
+            bool inline = IsInlineScript(app);
+            if (inline && plan.Shell == ShellKind.Direct)
+            {
+                plan.Shell = ShellKind.Cmd;
+            }
+
+            plan.ScriptPath = inline ? WriteInlineScript(app, plan.Shell) : ResolveScriptPath(app);
 
             string command = Environment.ExpandEnvironmentVariables((app.Command ?? "").Trim());
             string args = Environment.ExpandEnvironmentVariables((app.Arguments ?? "").Trim());
-            bool interactive = command.Length == 0;
+            bool interactive = command.Length == 0 && !inline;
 
             var psi = new ProcessStartInfo();
             psi.UseShellExecute = false;
-            psi.WorkingDirectory = ResolveWorkingDirectory(app, plan.ScriptPath);
+            psi.WorkingDirectory = ResolveWorkingDirectory(app, inline ? null : plan.ScriptPath);
 
             string title = (app.Name ?? "").Replace("\"", "").Replace("&", "and").Replace("^", "").Replace("|", "/").Replace("<", "").Replace(">", "");
 

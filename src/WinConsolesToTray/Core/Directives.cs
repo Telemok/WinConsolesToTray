@@ -54,6 +54,15 @@ namespace WinConsolesToTray
         public static ScriptDirectives ForApp(AppConfig app)
         {
             var result = new ScriptDirectives();
+            if (CommandBuilder.IsInlineScript(app))
+            {
+                string[] lines = app.Script.Replace("\r", "").Split('\n');
+                result.ParseLines(lines, true);
+                var needs = new Regex(@"^\s*@?\s*(timeout|choice)\b", RegexOptions.IgnoreCase | RegexOptions.Multiline);
+                bool ps = app.Shell == ShellKind.PowerShell || app.Shell == ShellKind.Pwsh || (result.Shell.HasValue && (result.Shell.Value == ShellKind.PowerShell || result.Shell.Value == ShellKind.Pwsh));
+                result.NeedsRealConsole = !ps && needs.IsMatch(app.Script);
+            }
+
             string script = CommandBuilder.ResolveScriptPath(app);
             if (script != null)
             {

@@ -34,6 +34,8 @@ namespace WinConsolesToTray
         /// <summary>Path to .bat/.cmd/.ps1/.exe, or a command line. Empty = interactive shell.</summary>
         public string Command { get; set; } = "";
         public string Arguments { get; set; } = "";
+        /// <summary>A built-in cmd or PowerShell script, used when Command is empty (no external .bat file needed).</summary>
+        public string Script { get; set; } = "";
         public string WorkingDirectory { get; set; } = "";
         public ShellKind Shell { get; set; } = ShellKind.Auto;
         public RunMode Mode { get; set; } = RunMode.Auto;

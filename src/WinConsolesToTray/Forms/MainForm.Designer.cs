@@ -46,7 +46,7 @@ namespace WinConsolesToTray
             this.toolStripSeparator3 = new System.Windows.Forms.ToolStripSeparator();
             this.tsbStartAll = new WinConsolesToTray.HoldToolStripButton();
             this.tsbStopAll = new WinConsolesToTray.HoldToolStripButton();
-            this.listApps = new System.Windows.Forms.ListView();
+            this.listApps = new WinConsolesToTray.DoubleBufferedListView();
             this.colName = new System.Windows.Forms.ColumnHeader();
             this.colLabel = new System.Windows.Forms.ColumnHeader();
             this.colState = new System.Windows.Forms.ColumnHeader();
@@ -465,7 +465,7 @@ namespace WinConsolesToTray
         private System.Windows.Forms.ToolStripSeparator toolStripSeparator3;
         private WinConsolesToTray.HoldToolStripButton tsbStartAll;
         private WinConsolesToTray.HoldToolStripButton tsbStopAll;
-        private System.Windows.Forms.ListView listApps;
+        private WinConsolesToTray.DoubleBufferedListView listApps;
         private System.Windows.Forms.ColumnHeader colName;
         private System.Windows.Forms.ColumnHeader colLabel;
         private System.Windows.Forms.ColumnHeader colState;

@@ -198,7 +198,7 @@ namespace WinConsolesToTray
 
             AppConfig old = runner.Config;
             bool startChanged = old.Command != cfg.Command || old.Arguments != cfg.Arguments || old.WorkingDirectory != cfg.WorkingDirectory
-                || old.Shell != cfg.Shell || old.Mode != cfg.Mode || old.Encoding != cfg.Encoding || old.ExtraDirectives != cfg.ExtraDirectives;
+                || old.Shell != cfg.Shell || old.Mode != cfg.Mode || old.Encoding != cfg.Encoding || old.ExtraDirectives != cfg.ExtraDirectives || old.Script != cfg.Script;
             int index = _settings.Apps.IndexOf(old);
             if (index >= 0)
             {
@@ -742,7 +742,15 @@ namespace WinConsolesToTray
 
             var more = new ToolStripMenuItem("More");
             string script = CommandBuilder.ResolveScriptPath(r.Config);
-            more.DropDownItems.Add(Item("Edit script in Notepad", () => ButtonActions.EditFile(script), script != null));
+            if (CommandBuilder.IsInlineScript(r.Config))
+            {
+                more.DropDownItems.Add(Item("Edit built-in script\u2026", () => EditApp(r, null)));
+            }
+            else
+            {
+                more.DropDownItems.Add(Item("Edit script in Notepad", () => ButtonActions.EditFile(script), script != null));
+            }
+
             more.DropDownItems.Add(Item("Open working folder", () => ButtonActions.OpenFolder(ButtonActions.WorkingFolder(r))));
             more.DropDownItems.Add(Item("Open log file", () => ButtonActions.EditFile(r.LogPath), File.Exists(r.LogPath)));
             more.DropDownItems.Add(Item("Copy command line", () => ButtonActions.CopyText(r.CommandLine), r.CommandLine.Length > 0));
