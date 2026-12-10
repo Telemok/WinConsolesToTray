@@ -1,7 +1,6 @@
 using System;
 using System.ComponentModel;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using System.Windows.Forms.Design;
 
@@ -10,8 +9,8 @@ namespace WinConsolesToTray
     /// <summary>
     /// A toolbar button that must be held down: a clock-like shadow sweeps around the button,
     /// and <see cref="HoldCompleted"/> is raised when it closes the circle (after <see cref="HoldDuration"/> ms).
-    /// Releasing earlier makes the shadow run back at the same speed; pressing again continues from where it is.
-    /// A normal click does nothing.
+    /// Released early: the shadow runs back at the same speed; pressing again continues from where it is.
+    /// Completed: a filled circle quickly shrinks to the center. A normal click does nothing.
     /// </summary>
     [ToolStripItemDesignerAvailability(ToolStripItemDesignerAvailability.ToolStrip | ToolStripItemDesignerAvailability.StatusStrip)]
     [DefaultEvent("HoldCompleted")]
@@ -20,19 +19,13 @@ namespace WinConsolesToTray
     {
         private static readonly Color DefaultProgressColor = Color.FromArgb(120, 0, 120, 215);
 
-        private readonly Timer _timer;
-        private int _holdDuration = 2000;
+        private readonly HoldProgress _hold = new HoldProgress();
         private Color _progressColor = DefaultProgressColor;
-        private double _progress;
-        private bool _holding;
-        private bool _waitForRelease;
-        private bool _fastReturn;
-        private DateTime _lastTickUtc;
 
         public HoldToolStripButton()
         {
-            _timer = new Timer { Interval = 15 };
-            _timer.Tick += Timer_Tick;
+            _hold.Changed += (s, e) => Invalidate();
+            _hold.Completed += (s, e) => OnHoldCompleted(EventArgs.Empty);
         }
 
         /// <summary>Raised when the button was held down for the whole <see cref="HoldDuration"/>.</summary>
@@ -41,13 +34,13 @@ namespace WinConsolesToTray
         public event EventHandler HoldCompleted;
 
         [Category("Behavior")]
-        [DefaultValue(2000)]
+        [DefaultValue(HoldProgress.DefaultDuration)]
         [Description("How long (ms) the button must be held down.")]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Visible)]
         public int HoldDuration
         {
-            get { return _holdDuration; }
-            set { _holdDuration = Math.Max(100, value); }
+            get { return _hold.Duration; }
+            set { _hold.Duration = value; }
         }
 
         [Category("Appearance")]
@@ -72,7 +65,7 @@ namespace WinConsolesToTray
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public double Progress
         {
-            get { return _progress; }
+            get { return _hold.Progress; }
         }
 
         private bool ShouldSerializeProgressColor()
@@ -88,27 +81,22 @@ namespace WinConsolesToTray
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
-            if (e.Button == MouseButtons.Left && Enabled && !_waitForRelease)
+            if (e.Button == MouseButtons.Left && Enabled)
             {
-                _holding = true;
-                _fastReturn = false;
-                StartTimer();
+                _hold.Press();
             }
         }
 
         protected override void OnMouseUp(MouseEventArgs e)
         {
             base.OnMouseUp(e);
-            _holding = false;
-            _waitForRelease = false;
-            StartTimer();
+            _hold.Release();
         }
 
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
-            _holding = false;
-            StartTimer();
+            _hold.Pause();
         }
 
         protected override void OnEnabledChanged(EventArgs e)
@@ -116,51 +104,8 @@ namespace WinConsolesToTray
             base.OnEnabledChanged(e);
             if (!Enabled)
             {
-                _holding = false;
-                StartTimer();
+                _hold.Pause();
             }
-        }
-
-        private void StartTimer()
-        {
-            if (!_timer.Enabled && (_holding || _progress > 0))
-            {
-                _lastTickUtc = DateTime.UtcNow;
-                _timer.Start();
-            }
-        }
-
-        private void Timer_Tick(object sender, EventArgs e)
-        {
-            DateTime now = DateTime.UtcNow;
-            double step = (now - _lastTickUtc).TotalMilliseconds / _holdDuration;
-            _lastTickUtc = now;
-
-            if (_holding)
-            {
-                _progress += step;
-                if (_progress >= 1)
-                {
-                    _progress = 1;
-                    _holding = false;
-                    _waitForRelease = true; // keep holding does not repeat the action
-                    _fastReturn = true;
-                    Invalidate();
-                    OnHoldCompleted(EventArgs.Empty);
-                }
-            }
-            else
-            {
-                _progress -= step * (_fastReturn ? 4 : 1);
-                if (_progress <= 0)
-                {
-                    _progress = 0;
-                    _fastReturn = false;
-                    _timer.Stop();
-                }
-            }
-
-            Invalidate();
         }
 
         protected virtual void OnHoldCompleted(EventArgs e)
@@ -177,67 +122,14 @@ namespace WinConsolesToTray
             base.OnPaint(e);
             var rect = new Rectangle(Point.Empty, Size);
             rect.Inflate(-1, -1);
-            PaintClock(e.Graphics, rect, _progress, _progressColor);
-        }
-
-        /// <summary>Draws the clock shadow: a pie from 12 o'clock, darker toward the edge, with a "hand".</summary>
-        public static void PaintClock(Graphics g, Rectangle rect, double progress, Color color)
-        {
-            if (progress <= 0 || rect.Width <= 0 || rect.Height <= 0)
-            {
-                return;
-            }
-
-            GraphicsState state = g.Save();
-            try
-            {
-                g.SetClip(rect);
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                float cx = rect.Left + (rect.Width / 2f);
-                float cy = rect.Top + (rect.Height / 2f);
-                float radius = ((float)Math.Sqrt((rect.Width * rect.Width) + (rect.Height * rect.Height)) / 2f) + 1f;
-                float sweep = (float)(360.0 * Math.Min(1.0, progress));
-                var circle = new RectangleF(cx - radius, cy - radius, radius * 2, radius * 2);
-
-                using (var path = new GraphicsPath())
-                {
-                    path.AddEllipse(circle);
-                    using (var brush = new PathGradientBrush(path))
-                    {
-                        brush.CenterPoint = new PointF(cx, cy);
-                        brush.CenterColor = Color.FromArgb(color.A / 3, color);
-                        brush.SurroundColors = new[] { color };
-                        g.FillPie(brush, circle.X, circle.Y, circle.Width, circle.Height, -90f, sweep);
-                    }
-                }
-
-                if (sweep < 360f)
-                {
-                    double angle = (sweep - 90.0) * Math.PI / 180.0;
-                    using (var pen = new Pen(Color.FromArgb(Math.Min(255, color.A * 2), color), 1.5f))
-                    {
-                        g.DrawLine(pen, cx, cy, cx + (float)(Math.Cos(angle) * radius), cy + (float)(Math.Sin(angle) * radius));
-                    }
-                }
-                else
-                {
-                    using (var pen = new Pen(Color.FromArgb(220, color), 2f))
-                    {
-                        g.DrawRectangle(pen, rect.X, rect.Y, rect.Width - 1, rect.Height - 1);
-                    }
-                }
-            }
-            finally
-            {
-                g.Restore(state);
-            }
+            HoldProgress.Paint(e.Graphics, rect, _hold.Progress, _hold.Bursting, _hold.Burst, _progressColor, true);
         }
 
         protected override void Dispose(bool disposing)
         {
             if (disposing)
             {
-                _timer.Dispose();
+                _hold.Dispose();
             }
 
             base.Dispose(disposing);

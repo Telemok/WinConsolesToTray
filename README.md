@@ -28,7 +28,8 @@ Left-click an icon to open its console window. Right-click it for the menu: Paus
 - **Custom buttons and text boxes** (open a URL, copy text, run a command, send text to the app)
 - **Links found in the output** (`http://`, `https://`, `ws://`, `wss://`; `0.0.0.0` is turned into `localhost`) get Open/Copy actions automatically (`ws://` links are copied, since Windows cannot open them)
 - **Full console colors**: ANSI colors (16, 256 and true color, bold, inverse) in captured mode, and the real console colors in hidden-window mode
-- **Start all / Stop all** in the manager run only after you **hold the button for 2 seconds**. A clock shadow fills the button; let go early and it winds back
+- **Start all / Stop all** in the manager run only after you **hold the button for 1.5 seconds**. A clock shadow fills the button; let go early and it winds back. When it completes, a filled circle quickly shrinks to the center
+- The manager's **X** button: a short click hides the window to the tray; **holding it for 1.5 seconds exits WinConsolesToTray** (and stops all apps), with the same clock animation over the X
 - **cmd / Windows PowerShell / PowerShell 7 / direct exe**, switchable per app (Shell menu)
 - **History**: input history per app (Up = older, Down = newer, like cmd; Esc clears the line), output log files, and the apps that were running are started again next time
 - **Start with Windows** (registry, or a Task Scheduler task with admin rights when running as administrator, so there is no UAC prompt at logon)

@@ -222,6 +222,23 @@ namespace WinConsolesToTray
         [DllImport("user32.dll")]
         internal static extern bool ShowWindow(IntPtr hWnd, int cmdShow);
 
+        [StructLayout(LayoutKind.Sequential)]
+        internal struct RECT
+        {
+            public int Left;
+            public int Top;
+            public int Right;
+            public int Bottom;
+        }
+
+        internal const int DWMWA_CAPTION_BUTTON_BOUNDS = 5;
+
+        [DllImport("user32.dll")]
+        internal static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+
+        [DllImport("dwmapi.dll")]
+        internal static extern int DwmGetWindowAttribute(IntPtr hWnd, int attribute, out RECT value, int size);
+
         [DllImport("user32.dll")]
         internal static extern bool IsWindowVisible(IntPtr hWnd);
 

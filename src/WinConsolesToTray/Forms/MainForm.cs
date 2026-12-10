@@ -246,6 +246,164 @@ namespace WinConsolesToTray
         // Events
         // =====================================================================
 
+        // =====================================================================
+        // Close (X) button: short click = hide to the tray, hold 1.5 s = exit WinConsolesToTray
+        // =====================================================================
+
+        private const int WM_NCHITTEST = 0x0084;
+        private const int WM_NCLBUTTONDOWN = 0x00A1;
+        private const int WM_NCLBUTTONDBLCLK = 0x00A3;
+        private const int WM_MOUSEMOVE = 0x0200;
+        private const int WM_LBUTTONUP = 0x0202;
+        private const int WM_CAPTURECHANGED = 0x0215;
+        private const int HTCLOSE = 20;
+
+        private HoldProgress _closeHold;
+        private HoldOverlayForm _closeOverlay;
+        private bool _closePressed;
+        private bool _closeCompleted;
+
+        protected override void WndProc(ref Message m)
+        {
+            if (_context != null)
+            {
+                if ((m.Msg == WM_NCLBUTTONDOWN || m.Msg == WM_NCLBUTTONDBLCLK) && m.WParam.ToInt64() == HTCLOSE)
+                {
+                    BeginCloseHold();
+                    return;
+                }
+
+                if (_closePressed)
+                {
+                    if (m.Msg == WM_MOUSEMOVE)
+                    {
+                        if (IsOverCloseButton())
+                        {
+                            _closeHold.Press();
+                        }
+                        else
+                        {
+                            _closeHold.Pause();
+                        }
+                    }
+                    else if (m.Msg == WM_LBUTTONUP)
+                    {
+                        EndCloseHold(true);
+                        return;
+                    }
+                    else if (m.Msg == WM_CAPTURECHANGED)
+                    {
+                        EndCloseHold(false);
+                    }
+                }
+            }
+
+            base.WndProc(ref m);
+        }
+
+        private void BeginCloseHold()
+        {
+            if (_closeHold == null)
+            {
+                _closeHold = new HoldProgress();
+                _closeHold.Changed += (s, e) =>
+                {
+                    if (_closeOverlay != null && _closeOverlay.Visible)
+                    {
+                        _closeOverlay.Invalidate();
+                    }
+                };
+                _closeHold.Completed += (s, e) => _closeCompleted = true;
+                _closeHold.Finished += CloseHold_Finished;
+            }
+
+            if (_closeOverlay == null || _closeOverlay.IsDisposed)
+            {
+                _closeOverlay = new HoldOverlayForm { Hold = _closeHold, ProgressColor = Color.FromArgb(210, 40, 40) };
+            }
+
+            _closePressed = true;
+            _closeCompleted = false;
+            Capture = true;
+            _closeOverlay.Bounds = CloseButtonScreenRect();
+            if (!_closeOverlay.Visible)
+            {
+                _closeOverlay.Show(this);
+            }
+
+            _closeHold.Press();
+        }
+
+        private void EndCloseHold(bool released)
+        {
+            if (!_closePressed)
+            {
+                return;
+            }
+
+            _closePressed = false;
+            bool shortClick = released && !_closeCompleted && IsOverCloseButton();
+            if (Capture)
+            {
+                Capture = false;
+            }
+
+            _closeHold.Release();
+            if (shortClick)
+            {
+                // a normal click: just hide to the tray
+                _closeOverlay.Hide();
+                Hide();
+            }
+        }
+
+        private void CloseHold_Finished(object sender, EventArgs e)
+        {
+            if (_closeOverlay != null && !_closeOverlay.IsDisposed)
+            {
+                _closeOverlay.Hide();
+            }
+
+            if (_closeCompleted)
+            {
+                _closeCompleted = false;
+                _context.ExitApplication(false);
+            }
+        }
+
+        private bool IsOverCloseButton()
+        {
+            Point p = Cursor.Position;
+            var lParam = new IntPtr(((p.Y & 0xFFFF) << 16) | (p.X & 0xFFFF));
+            return NativeMethods.SendMessage(Handle, WM_NCHITTEST, IntPtr.Zero, lParam).ToInt64() == HTCLOSE;
+        }
+
+        /// <summary>Screen rectangle of the title bar's X button.</summary>
+        private Rectangle CloseButtonScreenRect()
+        {
+            NativeMethods.RECT window;
+            NativeMethods.GetWindowRect(Handle, out window);
+            try
+            {
+                NativeMethods.RECT buttons;
+                if (NativeMethods.DwmGetWindowAttribute(Handle, NativeMethods.DWMWA_CAPTION_BUTTON_BOUNDS, out buttons, System.Runtime.InteropServices.Marshal.SizeOf(typeof(NativeMethods.RECT))) == 0
+                    && buttons.Right > buttons.Left && buttons.Bottom > buttons.Top)
+                {
+                    int count = MinimizeBox || MaximizeBox ? 3 : 1;
+                    int w = (buttons.Right - buttons.Left) / count;
+                    return new Rectangle(window.Left + buttons.Right - w, window.Top + buttons.Top, w, buttons.Bottom - buttons.Top);
+                }
+            }
+            catch (DllNotFoundException)
+            {
+                // no DWM
+            }
+
+            Size size = SystemInformation.CaptionButtonSize;
+            int border = Math.Max(0, ((window.Right - window.Left) - ClientSize.Width) / 2);
+            return new Rectangle(window.Right - border - size.Width, window.Top + border, size.Width, size.Height);
+        }
+
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
         {
             if (e.CloseReason == CloseReason.UserClosing)

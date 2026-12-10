@@ -209,7 +209,7 @@ namespace WinConsolesToTray
             this.tsbStartAll.ProgressColor = System.Drawing.Color.FromArgb(((int)(((byte)(130)))), ((int)(((byte)(20)))), ((int)(((byte)(170)))), ((int)(((byte)(70)))));
             this.tsbStartAll.Size = new System.Drawing.Size(53, 22);
             this.tsbStartAll.Text = "Start all";
-            this.tsbStartAll.ToolTipText = "Hold for 2 seconds to start all apps";
+            this.tsbStartAll.ToolTipText = "Hold for 1.5 seconds to start all apps";
             this.tsbStartAll.HoldCompleted += new System.EventHandler(this.tsbStartAll_HoldCompleted);
             //
             // tsbStopAll
@@ -219,7 +219,7 @@ namespace WinConsolesToTray
             this.tsbStopAll.ProgressColor = System.Drawing.Color.FromArgb(((int)(((byte)(130)))), ((int)(((byte)(210)))), ((int)(((byte)(40)))), ((int)(((byte)(40)))));
             this.tsbStopAll.Size = new System.Drawing.Size(52, 22);
             this.tsbStopAll.Text = "Stop all";
-            this.tsbStopAll.ToolTipText = "Hold for 2 seconds to stop all apps";
+            this.tsbStopAll.ToolTipText = "Hold for 1.5 seconds to stop all apps";
             this.tsbStopAll.HoldCompleted += new System.EventHandler(this.tsbStopAll_HoldCompleted);
             //
             // listApps
@@ -421,7 +421,7 @@ namespace WinConsolesToTray
             this.lblHint.Name = "lblHint";
             this.lblHint.Size = new System.Drawing.Size(860, 18);
             this.lblHint.TabIndex = 6;
-            this.lblHint.Text = "Tip: drop .bat / .ps1 / .exe files or a tool folder on the list. Hold \"Start all\" / \"Stop all\" for 2 seconds. Closing this window keeps everything running.";
+            this.lblHint.Text = "Tip: drop .bat / .ps1 / .exe files or a tool folder on the list. Hold \"Start all\" / \"Stop all\" for 1.5 s. X = hide to tray; hold X for 1.5 s = exit.";
             //
             // MainForm
             //

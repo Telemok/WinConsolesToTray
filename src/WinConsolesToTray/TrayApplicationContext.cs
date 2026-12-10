@@ -932,8 +932,14 @@ namespace WinConsolesToTray
 
         public void ExitApplication()
         {
+            ExitApplication(true);
+        }
+
+        /// <param name="confirm">false when the user already confirmed (e.g. held the close button).</param>
+        public void ExitApplication(bool confirm)
+        {
             int running = _entries.FindAll(e => e.Runner.IsRunning).Count;
-            if (running > 0 && _settings.ConfirmExit)
+            if (confirm && running > 0 && _settings.ConfirmExit)
             {
                 DialogResult r = MessageBox.Show(
                     running + " app(s) are still running. Exiting " + Program.AppName + " stops them.\n\nExit?",
