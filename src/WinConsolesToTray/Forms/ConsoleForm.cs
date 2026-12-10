@@ -1,0 +1,476 @@
+using System;
+using System.Drawing;
+using System.IO;
+using System.Windows.Forms;
+
+namespace WinConsolesToTray
+{
+    /// <summary>
+    /// Console view of one app: output, input line with history, control buttons and the app's custom buttons.
+    /// Closing the window only hides it; the app keeps running.
+    /// </summary>
+    public partial class ConsoleForm : Form
+    {
+        private static readonly Color StdOutColor = Color.Gainsboro;
+        private static readonly Color StdErrColor = Color.FromArgb(255, 120, 120);
+        private static readonly Color InputColor = Color.FromArgb(110, 200, 255);
+        private static readonly Color InfoColor = Color.FromArgb(140, 140, 140);
+
+        private readonly ConsoleRunner _runner;
+        private readonly TrayApplicationContext _context;
+        private bool _needsFullRender = true;
+        private bool _updatingShell;
+        private string _buttonsKey;
+        private int _historyCount = -1;
+
+        public ConsoleForm()
+        {
+            // for the Visual Studio designer
+            InitializeComponent();
+        }
+
+        internal ConsoleForm(ConsoleRunner runner, TrayApplicationContext context)
+            : this()
+        {
+            _runner = runner;
+            _context = context;
+            Icon = context.AppIcon;
+            _runner.OutputReceived += Runner_OutputReceived;
+            _runner.StateChanged += Runner_StateChanged;
+            _runner.ScreenChanged += Runner_ScreenChanged;
+            ReloadFromRunner();
+        }
+
+        /// <summary>Unsubscribes from the runner (call before Dispose).</summary>
+        public void Detach()
+        {
+            if (_runner != null)
+            {
+                _runner.OutputReceived -= Runner_OutputReceived;
+                _runner.StateChanged -= Runner_StateChanged;
+                _runner.ScreenChanged -= Runner_ScreenChanged;
+            }
+        }
+
+        /// <summary>Settings changed: refresh title, buttons, shell box.</summary>
+        public void ReloadFromRunner()
+        {
+            if (_runner == null)
+            {
+                return;
+            }
+
+            Text = _runner.DisplayName + " — " + Program.AppName;
+            _buttonsKey = null;
+            UpdateState();
+        }
+
+        // =====================================================================
+        // Output
+        // =====================================================================
+
+        private void Runner_OutputReceived(object sender, OutputChunk chunk)
+        {
+            if (!Visible || !_runner.IsCaptured)
+            {
+                _needsFullRender = true;
+                return;
+            }
+
+            if (rtbOutput.TextLength > _runner.Settings.MaxConsoleChars * 1.3)
+            {
+                RenderAll();
+                return;
+            }
+
+            AppendColored(chunk.Text, ColorOf(chunk.Kind));
+            ScrollIfNeeded();
+        }
+
+        private void Runner_ScreenChanged(object sender, EventArgs e)
+        {
+            if (Visible && !_runner.IsCaptured)
+            {
+                RenderAll();
+            }
+            else
+            {
+                _needsFullRender = true;
+            }
+        }
+
+        private static Color ColorOf(OutputKind kind)
+        {
+            switch (kind)
+            {
+                case OutputKind.StdErr: return StdErrColor;
+                case OutputKind.Input: return InputColor;
+                case OutputKind.Info: return InfoColor;
+                default: return StdOutColor;
+            }
+        }
+
+        private void AppendColored(string text, Color color)
+        {
+            rtbOutput.SelectionStart = rtbOutput.TextLength;
+            rtbOutput.SelectionLength = 0;
+            rtbOutput.SelectionColor = color;
+            rtbOutput.AppendText(text);
+        }
+
+        private void ScrollIfNeeded()
+        {
+            if (tsbAutoScroll.Checked)
+            {
+                rtbOutput.SelectionStart = rtbOutput.TextLength;
+                rtbOutput.ScrollToCaret();
+            }
+        }
+
+        private void RenderAll()
+        {
+            _needsFullRender = false;
+            NativeMethods.SendMessage(rtbOutput.Handle, NativeMethods.WM_SETREDRAW, IntPtr.Zero, IntPtr.Zero);
+            try
+            {
+                rtbOutput.Clear();
+                if (_runner.IsCaptured || !_runner.IsRunning)
+                {
+                    foreach (OutputChunk c in _runner.Buffer)
+                    {
+                        AppendColored(c.Text, ColorOf(c.Kind));
+                    }
+                }
+
+                if (!_runner.IsCaptured && _runner.IsRunning)
+                {
+                    AppendColored(_runner.ScreenText, StdOutColor);
+                }
+            }
+            finally
+            {
+                NativeMethods.SendMessage(rtbOutput.Handle, NativeMethods.WM_SETREDRAW, new IntPtr(1), IntPtr.Zero);
+                rtbOutput.Invalidate();
+            }
+
+            ScrollIfNeeded();
+        }
+
+        // =====================================================================
+        // State
+        // =====================================================================
+
+        private void Runner_StateChanged(object sender, EventArgs e)
+        {
+            if (Visible)
+            {
+                UpdateState();
+            }
+        }
+
+        private void UpdateState()
+        {
+            bool running = _runner.IsRunning;
+            RunnerState state = _runner.State;
+            bool paused = state == RunnerState.Paused;
+
+            tsbStart.Enabled = !running;
+            tsbStop.Enabled = running || state == RunnerState.RestartPending;
+            tsbRestart.Enabled = running;
+            tsbPause.Enabled = running;
+            tsbPause.Text = paused ? "▶ Resume" : "⏸ Pause";
+            tsbPause.Checked = paused;
+            tsbCtrlC.Enabled = running && !paused;
+            tsbRealWindow.Visible = running && !_runner.IsCaptured;
+            tsbRealWindow.Text = _runner.IsWindowShown ? "Hide real window" : "Show real window";
+            btnEof.Enabled = running && _runner.IsCaptured;
+            btnSend.Enabled = running && !paused;
+            btnEnter.Enabled = running && !paused;
+
+            lblState.Text = "● " + _runner.StateText;
+            lblState.ForeColor = StatusTextColor(state);
+            lblCpu.Text = running ? "CPU " + _runner.CpuPercent.ToString("0.0") + "%" : "CPU –";
+            lblPid.Text = running ? "PID " + _runner.ProcessId + (_runner.ActiveProcessCount > 1 ? "  (" + _runner.ActiveProcessCount + " proc.)" : "") : "PID –";
+            string info = _runner.CurrentShell + ", " + (_runner.IsCaptured ? "captured" : "hidden window");
+            if (_runner.StartedAt.HasValue)
+            {
+                info += ", started " + _runner.StartedAt.Value.ToString("HH:mm:ss");
+            }
+
+            if (_runner.Directives.Warnings.Count > 0)
+            {
+                info += "  ⚠ " + _runner.Directives.Warnings[0];
+            }
+
+            lblInfo.Text = info;
+
+            _updatingShell = true;
+            tscShell.SelectedIndex = (int)_runner.Config.Shell;
+            _updatingShell = false;
+
+            UpdateButtons();
+            UpdateHistory();
+        }
+
+        private static Color StatusTextColor(RunnerState state)
+        {
+            switch (state)
+            {
+                case RunnerState.Running: return Color.FromArgb(0, 140, 50);
+                case RunnerState.Paused: return Color.FromArgb(180, 130, 0);
+                case RunnerState.WaitingInput: return Color.FromArgb(0, 130, 180);
+                case RunnerState.Failed:
+                case RunnerState.RestartPending: return Color.FromArgb(200, 30, 30);
+                default: return SystemColors.ControlText;
+            }
+        }
+
+        /// <summary>Custom buttons, text boxes and detected links above the output.</summary>
+        private void UpdateButtons()
+        {
+            ScriptDirectives d = _runner.Directives;
+            string key = d.Buttons.Count + "|" + d.TextBoxes.Count + "|" + string.Join(" ", new System.Collections.Generic.List<string>(_runner.DetectedUrls).ToArray());
+            foreach (ButtonSpec b in d.Buttons)
+            {
+                key += "|" + b.Caption + b.Action + b.Value;
+            }
+
+            foreach (TextBoxSpec t in d.TextBoxes)
+            {
+                key += "|" + t.Caption + t.Value;
+            }
+
+            if (key == _buttonsKey)
+            {
+                return;
+            }
+
+            _buttonsKey = key;
+            panelButtons.SuspendLayout();
+            foreach (Control c in panelButtons.Controls)
+            {
+                c.Dispose();
+            }
+
+            panelButtons.Controls.Clear();
+            foreach (ButtonSpec b in d.Buttons)
+            {
+                ButtonSpec spec = b;
+                var btn = new Button { Text = spec.Caption, AutoSize = true, Margin = new Padding(3), UseVisualStyleBackColor = true };
+                btn.Click += (s, e) => ButtonActions.Execute(spec, _runner, this);
+                panelButtons.Controls.Add(btn);
+            }
+
+            foreach (TextBoxSpec t in d.TextBoxes)
+            {
+                string value = t.Value;
+                if (!string.IsNullOrEmpty(t.Caption))
+                {
+                    panelButtons.Controls.Add(new Label { Text = t.Caption, AutoSize = true, Margin = new Padding(6, 9, 0, 3) });
+                }
+
+                panelButtons.Controls.Add(new TextBox { Text = value, ReadOnly = true, Width = Math.Max(120, TextRenderer.MeasureText(value, Font).Width + 16), Margin = new Padding(3, 6, 0, 3) });
+                var copy = new Button { Text = "Copy", AutoSize = true, Margin = new Padding(2, 4, 6, 3), UseVisualStyleBackColor = true };
+                copy.Click += (s, e) => ButtonActions.CopyText(value);
+                panelButtons.Controls.Add(copy);
+            }
+
+            foreach (string u in _runner.DetectedUrls)
+            {
+                string url = u;
+                var link = new LinkLabel { Text = url, AutoSize = true, Margin = new Padding(6, 9, 6, 3) };
+                link.LinkClicked += (s, e) => ButtonActions.Open(url);
+                var menu = new ContextMenuStrip();
+                menu.Items.Add("Open", null, (s, e) => ButtonActions.Open(url));
+                menu.Items.Add("Copy", null, (s, e) => ButtonActions.CopyText(url));
+                link.ContextMenuStrip = menu;
+                panelButtons.Controls.Add(link);
+            }
+
+            panelButtons.Visible = panelButtons.Controls.Count > 0;
+            panelButtons.ResumeLayout(true);
+        }
+
+        private void UpdateHistory()
+        {
+            if (_runner.History.Items.Count == _historyCount)
+            {
+                return;
+            }
+
+            _historyCount = _runner.History.Items.Count;
+            string current = cboInput.Text;
+            cboInput.BeginUpdate();
+            cboInput.Items.Clear();
+            for (int i = _runner.History.Items.Count - 1; i >= 0; i--)
+            {
+                cboInput.Items.Add(_runner.History.Items[i]);
+            }
+
+            cboInput.EndUpdate();
+            cboInput.Text = current;
+        }
+
+        // =====================================================================
+        // Form events
+        // =====================================================================
+
+        private void ConsoleForm_Shown(object sender, EventArgs e)
+        {
+            cboInput.Focus();
+        }
+
+        private void ConsoleForm_VisibleChanged(object sender, EventArgs e)
+        {
+            if (Visible && _runner != null)
+            {
+                if (_needsFullRender || rtbOutput.TextLength == 0)
+                {
+                    RenderAll();
+                }
+
+                UpdateState();
+            }
+        }
+
+        private void ConsoleForm_FormClosing(object sender, FormClosingEventArgs e)
+        {
+            if (e.CloseReason == CloseReason.UserClosing)
+            {
+                e.Cancel = true;
+                Hide();
+            }
+        }
+
+        private void rtbOutput_LinkClicked(object sender, LinkClickedEventArgs e)
+        {
+            try
+            {
+                ButtonActions.Open(e.LinkText);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, Program.AppName);
+            }
+        }
+
+        // =====================================================================
+        // Buttons
+        // =====================================================================
+
+        private void tsbStart_Click(object sender, EventArgs e)
+        {
+            _runner.Start();
+        }
+
+        private void tsbStop_Click(object sender, EventArgs e)
+        {
+            _runner.Stop();
+        }
+
+        private void tsbRestart_Click(object sender, EventArgs e)
+        {
+            _runner.Restart();
+        }
+
+        private void tsbPause_Click(object sender, EventArgs e)
+        {
+            _runner.TogglePause();
+        }
+
+        private void tsbCtrlC_Click(object sender, EventArgs e)
+        {
+            _runner.SendCtrlC();
+        }
+
+        private void tsbRealWindow_Click(object sender, EventArgs e)
+        {
+            if (!_runner.ShowRealWindow(!_runner.IsWindowShown))
+            {
+                MessageBox.Show(this,
+                    "The console window was not found.\n\nIf Windows Terminal is your default terminal, set Settings > System > For developers > Terminal to \"Windows Console Host\".",
+                    Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+
+        private void tsbClear_Click(object sender, EventArgs e)
+        {
+            _runner.ClearOutput();
+            rtbOutput.Clear();
+        }
+
+        private void tsbLog_Click(object sender, EventArgs e)
+        {
+            if (File.Exists(_runner.LogPath))
+            {
+                ButtonActions.EditFile(_runner.LogPath);
+            }
+            else
+            {
+                ButtonActions.OpenFolder(SettingsStore.LogsFolder);
+            }
+        }
+
+        private void tsbSettings_Click(object sender, EventArgs e)
+        {
+            _context.EditApp(_runner, this);
+        }
+
+        private void tscShell_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (_updatingShell || _runner == null || tscShell.SelectedIndex < 0)
+            {
+                return;
+            }
+
+            var shell = (ShellKind)tscShell.SelectedIndex;
+            if (shell != _runner.Config.Shell)
+            {
+                _context.SetShell(_runner, shell);
+            }
+        }
+
+        private void SendCurrent()
+        {
+            string text = cboInput.Text;
+            if (_runner.SendLine(text))
+            {
+                cboInput.Text = "";
+                UpdateHistory();
+            }
+        }
+
+        private void btnSend_Click(object sender, EventArgs e)
+        {
+            SendCurrent();
+            cboInput.Focus();
+        }
+
+        private void btnEnter_Click(object sender, EventArgs e)
+        {
+            _runner.SendLine("");
+            cboInput.Focus();
+        }
+
+        private void btnEof_Click(object sender, EventArgs e)
+        {
+            _runner.CloseInput();
+            UpdateState();
+        }
+
+        private void cboInput_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Enter && !cboInput.DroppedDown)
+            {
+                e.SuppressKeyPress = true;
+                e.Handled = true;
+                SendCurrent();
+            }
+            else if (e.KeyCode == Keys.C && e.Control && cboInput.SelectionLength == 0)
+            {
+                e.SuppressKeyPress = true;
+                _runner.SendCtrlC();
+            }
+        }
+    }
+}

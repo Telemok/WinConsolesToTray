@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- Change to net10.0-windows if you have the .NET 10 SDK (Visual Studio 2026). -->
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>WinConsolesToTray</AssemblyName>
+    <RootNamespace>WinConsolesToTray</RootNamespace>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ForceDesignerDpiUnaware>true</ForceDesignerDpiUnaware>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <Version>0.1.0</Version>
+    <Product>WinConsolesToTray</Product>
+    <Description>Runs console apps (.bat, .ps1, .exe) hidden, one tray icon per app with live status.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="..\..\examples\**\*.*">
+      <Link>examples\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+</Project>

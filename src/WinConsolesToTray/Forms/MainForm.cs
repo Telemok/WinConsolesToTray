@@ -1,0 +1,392 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Windows.Forms;
+
+namespace WinConsolesToTray
+{
+    /// <summary>Manager window: the list of console apps and global settings.</summary>
+    public partial class MainForm : Form
+    {
+        private readonly TrayApplicationContext _context;
+        private string _imagesKey;
+
+        public MainForm()
+        {
+            // for the Visual Studio designer
+            InitializeComponent();
+        }
+
+        internal MainForm(TrayApplicationContext context)
+            : this()
+        {
+            _context = context;
+            Icon = context.AppIcon;
+            Text = Program.AppName + (StartupManager.IsElevated ? "  (administrator)" : "");
+            lnkAdmin.Visible = !StartupManager.IsElevated;
+        }
+
+        private ConsoleRunner Selected
+        {
+            get { return listApps.SelectedItems.Count > 0 ? listApps.SelectedItems[0].Tag as ConsoleRunner : null; }
+        }
+
+        private void MainForm_VisibleChanged(object sender, EventArgs e)
+        {
+            if (Visible && _context != null)
+            {
+                LoadGlobalSettings();
+                RefreshList();
+            }
+        }
+
+        private void LoadGlobalSettings()
+        {
+            bool autorun = false;
+            try
+            {
+                autorun = StartupManager.IsEnabled();
+            }
+            catch (Exception)
+            {
+                // ignore
+            }
+
+            chkAutorun.Checked = autorun;
+            chkRestore.Checked = _context.Settings.RestoreRunningApps;
+            chkManagerIcon.Checked = _context.Settings.ShowManagerIcon;
+            chkNotify.Checked = _context.Settings.NotifyOnInput && _context.Settings.NotifyOnCrash;
+        }
+
+        /// <summary>Updates rows in place (called by the tray timer twice per second).</summary>
+        public void RefreshList()
+        {
+            var runners = new List<ConsoleRunner>(_context.Runners);
+            UpdateImages(runners);
+
+            listApps.BeginUpdate();
+            try
+            {
+                while (listApps.Items.Count > runners.Count)
+                {
+                    listApps.Items.RemoveAt(listApps.Items.Count - 1);
+                }
+
+                for (int i = 0; i < runners.Count; i++)
+                {
+                    ConsoleRunner r = runners[i];
+                    string[] cells =
+                    {
+                        r.DisplayName,
+                        r.EffectiveLabel.Replace("\n", " "),
+                        r.StateText,
+                        r.IsRunning ? r.CpuPercent.ToString("0.0") + "%" : "",
+                        r.IsRunning ? r.ProcessId.ToString() : "",
+                        r.CurrentShell.ToString(),
+                        string.IsNullOrEmpty(r.Config.Command) ? "(interactive)" : r.Config.Command + (string.IsNullOrEmpty(r.Config.Arguments) ? "" : " " + r.Config.Arguments)
+                    };
+
+                    ListViewItem item;
+                    if (i < listApps.Items.Count)
+                    {
+                        item = listApps.Items[i];
+                    }
+                    else
+                    {
+                        item = new ListViewItem(cells[0]);
+                        for (int c = 1; c < cells.Length; c++)
+                        {
+                            item.SubItems.Add(cells[c]);
+                        }
+
+                        listApps.Items.Add(item);
+                    }
+
+                    item.Tag = r;
+                    item.ImageIndex = i;
+                    for (int c = 0; c < cells.Length; c++)
+                    {
+                        if (item.SubItems[c].Text != cells[c])
+                        {
+                            item.SubItems[c].Text = cells[c];
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                listApps.EndUpdate();
+            }
+
+            UpdateButtons();
+        }
+
+        private void UpdateImages(List<ConsoleRunner> runners)
+        {
+            var keyParts = new List<string>();
+            foreach (ConsoleRunner r in runners)
+            {
+                keyParts.Add(r.EffectiveLabel + "|" + r.State + "|" + (int)(r.CpuPercent / 5));
+            }
+
+            string key = string.Join(";", keyParts.ToArray());
+            if (key == _imagesKey)
+            {
+                return;
+            }
+
+            _imagesKey = key;
+            var images = new List<Image>();
+            foreach (ConsoleRunner r in runners)
+            {
+                images.Add(TrayIconRenderer.Render(16, r.EffectiveLabel, r.State, r.CpuPercent, true));
+            }
+
+            imageList.Images.Clear();
+            foreach (Image img in images)
+            {
+                imageList.Images.Add(img);
+                img.Dispose();
+            }
+        }
+
+        private void UpdateButtons()
+        {
+            ConsoleRunner r = Selected;
+            bool has = r != null;
+            bool running = has && r.IsRunning;
+            tsbEdit.Enabled = has;
+            tsbRemove.Enabled = has;
+            tsbStart.Enabled = has && !running;
+            tsbStop.Enabled = running || (has && r.State == RunnerState.RestartPending);
+            tsbRestart.Enabled = running;
+            tsbPause.Enabled = running;
+            tsbPause.Text = has && r.State == RunnerState.Paused ? "▶ Resume" : "⏸ Pause";
+            tsbConsole.Enabled = has;
+            tsbUp.Enabled = has && listApps.SelectedIndices[0] > 0;
+            tsbDown.Enabled = has && listApps.SelectedIndices[0] < listApps.Items.Count - 1;
+        }
+
+        private void SelectRunner(ConsoleRunner runner)
+        {
+            foreach (ListViewItem item in listApps.Items)
+            {
+                if (item.Tag == runner)
+                {
+                    item.Selected = true;
+                    item.Focused = true;
+                    item.EnsureVisible();
+                }
+            }
+        }
+
+        // =====================================================================
+        // Events
+        // =====================================================================
+
+        private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
+        {
+            if (e.CloseReason == CloseReason.UserClosing)
+            {
+                e.Cancel = true;
+                Hide();
+            }
+        }
+
+        private void listApps_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            UpdateButtons();
+        }
+
+        private void listApps_DoubleClick(object sender, EventArgs e)
+        {
+            if (Selected != null)
+            {
+                _context.ShowConsole(Selected);
+            }
+        }
+
+        private void listApps_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (Selected == null)
+            {
+                return;
+            }
+
+            if (e.KeyCode == Keys.Enter)
+            {
+                _context.ShowConsole(Selected);
+            }
+            else if (e.KeyCode == Keys.Delete)
+            {
+                _context.RemoveApp(Selected, this);
+                RefreshList();
+            }
+            else if (e.KeyCode == Keys.F2)
+            {
+                _context.EditApp(Selected, this);
+            }
+        }
+
+        private void listApps_DragEnter(object sender, DragEventArgs e)
+        {
+            e.Effect = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        }
+
+        private void listApps_DragDrop(object sender, DragEventArgs e)
+        {
+            var files = e.Data.GetData(DataFormats.FileDrop) as string[];
+            if (files == null)
+            {
+                return;
+            }
+
+            foreach (string f in files)
+            {
+                if (File.Exists(f))
+                {
+                    _context.NewApp(this, f);
+                }
+            }
+
+            RefreshList();
+        }
+
+        private void tsbAdd_Click(object sender, EventArgs e)
+        {
+            _context.NewApp(this, null);
+            RefreshList();
+            if (listApps.Items.Count > 0)
+            {
+                listApps.Items[listApps.Items.Count - 1].Selected = true;
+            }
+        }
+
+        private void tsbEdit_Click(object sender, EventArgs e)
+        {
+            if (Selected != null)
+            {
+                _context.EditApp(Selected, this);
+                RefreshList();
+            }
+        }
+
+        private void tsbRemove_Click(object sender, EventArgs e)
+        {
+            if (Selected != null)
+            {
+                _context.RemoveApp(Selected, this);
+                RefreshList();
+            }
+        }
+
+        private void tsbStart_Click(object sender, EventArgs e)
+        {
+            if (Selected != null)
+            {
+                Selected.Start();
+            }
+        }
+
+        private void tsbStop_Click(object sender, EventArgs e)
+        {
+            if (Selected != null)
+            {
+                Selected.Stop();
+            }
+        }
+
+        private void tsbRestart_Click(object sender, EventArgs e)
+        {
+            if (Selected != null)
+            {
+                Selected.Restart();
+            }
+        }
+
+        private void tsbPause_Click(object sender, EventArgs e)
+        {
+            if (Selected != null)
+            {
+                Selected.TogglePause();
+            }
+        }
+
+        private void tsbConsole_Click(object sender, EventArgs e)
+        {
+            if (Selected != null)
+            {
+                _context.ShowConsole(Selected);
+            }
+        }
+
+        private void tsbUp_Click(object sender, EventArgs e)
+        {
+            MoveSelected(-1);
+        }
+
+        private void tsbDown_Click(object sender, EventArgs e)
+        {
+            MoveSelected(1);
+        }
+
+        private void MoveSelected(int delta)
+        {
+            ConsoleRunner r = Selected;
+            if (r == null)
+            {
+                return;
+            }
+
+            _context.MoveApp(r, delta);
+            _imagesKey = null;
+            RefreshList();
+            SelectRunner(r);
+        }
+
+        private void tsbStartAll_Click(object sender, EventArgs e)
+        {
+            _context.StartAll();
+        }
+
+        private void tsbStopAll_Click(object sender, EventArgs e)
+        {
+            _context.StopAll();
+        }
+
+        private void chkAutorun_Click(object sender, EventArgs e)
+        {
+            _context.SetAutorun(chkAutorun.Checked, this);
+            LoadGlobalSettings();
+        }
+
+        private void chkRestore_Click(object sender, EventArgs e)
+        {
+            _context.Settings.RestoreRunningApps = chkRestore.Checked;
+            _context.SaveSettings();
+        }
+
+        private void chkManagerIcon_Click(object sender, EventArgs e)
+        {
+            _context.SetManagerIconVisible(chkManagerIcon.Checked);
+        }
+
+        private void chkNotify_Click(object sender, EventArgs e)
+        {
+            _context.Settings.NotifyOnInput = chkNotify.Checked;
+            _context.Settings.NotifyOnCrash = chkNotify.Checked;
+            _context.SaveSettings();
+        }
+
+        private void lnkFolder_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            ButtonActions.OpenFolder(SettingsStore.Folder);
+        }
+
+        private void lnkAdmin_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            _context.RestartElevated();
+        }
+    }
+}

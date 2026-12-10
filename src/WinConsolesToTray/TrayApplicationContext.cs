@@ -1,0 +1,852 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Threading;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+namespace WinConsolesToTray
+{
+    /// <summary>
+    /// The heart of the app: one tray icon per console app plus a manager icon,
+    /// a timer that updates states/icons, and the menus.
+    /// </summary>
+    internal sealed class TrayApplicationContext : ApplicationContext
+    {
+        private const int MaxTooltip = 63;
+
+        private readonly AppSettings _settings;
+        private readonly List<AppEntry> _entries = new List<AppEntry>();
+        private readonly NotifyIcon _managerIcon;
+        private readonly ContextMenuStrip _managerMenu;
+        private readonly System.Windows.Forms.Timer _timer;
+        private readonly Control _invoker;
+        private readonly Icon _appIcon;
+        private MainForm _mainForm;
+        private bool _blink;
+        private bool _exiting;
+        private bool _autorunCached;
+        private DateTime _autorunCheckedUtc = DateTime.MinValue;
+
+        public TrayApplicationContext(bool launchedAtStartup)
+        {
+            if (SynchronizationContext.Current == null)
+            {
+                SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
+            }
+
+            _invoker = new Control();
+            IntPtr forceHandle = _invoker.Handle; // creates the window used for cross-thread calls
+            ConsoleAccess.Initialize();
+
+            _settings = SettingsStore.Load();
+            _appIcon = LoadAppIcon();
+
+            _managerMenu = new ContextMenuStrip();
+            _managerMenu.Opening += ManagerMenu_Opening;
+            _managerIcon = new NotifyIcon
+            {
+                Icon = _appIcon,
+                Text = Program.AppName,
+                ContextMenuStrip = _managerMenu
+            };
+            _managerIcon.MouseClick += (s, e) =>
+            {
+                if (e.Button == MouseButtons.Left)
+                {
+                    ShowManager();
+                }
+            };
+
+            foreach (AppConfig cfg in _settings.Apps)
+            {
+                AddEntry(cfg);
+            }
+
+            UpdateManagerIconVisibility();
+
+            _timer = new System.Windows.Forms.Timer { Interval = 500 };
+            _timer.Tick += Timer_Tick;
+            _timer.Start();
+
+            SingleInstance.Listen(() => _invoker.BeginInvoke(new Action(ShowManager)));
+            SystemEvents.SessionEnding += SystemEvents_SessionEnding;
+
+            foreach (AppEntry e in _entries)
+            {
+                if (e.Runner.Config.Autostart || (_settings.RestoreRunningApps && e.Runner.Config.WasRunning))
+                {
+                    e.Runner.Start();
+                }
+            }
+
+            if (!launchedAtStartup && _entries.Count == 0)
+            {
+                _invoker.BeginInvoke(new Action(ShowManager));
+            }
+        }
+
+        public AppSettings Settings
+        {
+            get { return _settings; }
+        }
+
+        public Icon AppIcon
+        {
+            get { return _appIcon; }
+        }
+
+        public IEnumerable<ConsoleRunner> Runners
+        {
+            get
+            {
+                foreach (AppEntry e in _entries)
+                {
+                    yield return e.Runner;
+                }
+            }
+        }
+
+        // =====================================================================
+        // Entries
+        // =====================================================================
+
+        private sealed class AppEntry
+        {
+            public ConsoleRunner Runner;
+            public NotifyIcon Icon;
+            public ContextMenuStrip Menu;
+            public ConsoleForm Form;
+            public Icon CurrentIcon;
+            public IntPtr CurrentHIcon;
+            public string RenderKey;
+            public string Tooltip;
+            public RunnerState LastState;
+        }
+
+        private AppEntry AddEntry(AppConfig cfg)
+        {
+            var entry = new AppEntry();
+            entry.Runner = new ConsoleRunner(cfg, _settings);
+            entry.LastState = entry.Runner.State;
+            entry.Menu = new ContextMenuStrip();
+            entry.Menu.Opening += (s, e) =>
+            {
+                BuildAppMenu(entry);
+                e.Cancel = false;
+            };
+            entry.Icon = new NotifyIcon { ContextMenuStrip = entry.Menu, Text = Truncate(entry.Runner.DisplayName) };
+            entry.Icon.MouseClick += (s, e) =>
+            {
+                if (e.Button == MouseButtons.Left)
+                {
+                    ToggleConsole(entry);
+                }
+            };
+            entry.Icon.BalloonTipClicked += (s, e) => ShowConsole(entry);
+            entry.Runner.StateChanged += (s, e) => UpdateIcon(entry);
+            _entries.Add(entry);
+            UpdateIcon(entry);
+            return entry;
+        }
+
+        private AppEntry Find(ConsoleRunner runner)
+        {
+            return _entries.Find(e => e.Runner == runner);
+        }
+
+        public ConsoleRunner AddApp(AppConfig cfg, bool start)
+        {
+            _settings.Apps.Add(cfg);
+            AppEntry entry = AddEntry(cfg);
+            SaveSettings();
+            UpdateManagerIconVisibility();
+            if (start)
+            {
+                entry.Runner.Start();
+            }
+
+            return entry.Runner;
+        }
+
+        public void UpdateApp(ConsoleRunner runner, AppConfig cfg, IWin32Window owner)
+        {
+            AppEntry entry = Find(runner);
+            if (entry == null)
+            {
+                return;
+            }
+
+            AppConfig old = runner.Config;
+            bool startChanged = old.Command != cfg.Command || old.Arguments != cfg.Arguments || old.WorkingDirectory != cfg.WorkingDirectory
+                || old.Shell != cfg.Shell || old.Mode != cfg.Mode || old.Encoding != cfg.Encoding || old.ExtraDirectives != cfg.ExtraDirectives;
+            int index = _settings.Apps.IndexOf(old);
+            if (index >= 0)
+            {
+                _settings.Apps[index] = cfg;
+            }
+
+            runner.UpdateConfig(cfg);
+            entry.RenderKey = null;
+            UpdateIcon(entry);
+            UpdateManagerIconVisibility();
+            SaveSettings();
+            if (entry.Form != null && !entry.Form.IsDisposed)
+            {
+                entry.Form.ReloadFromRunner();
+            }
+
+            if (startChanged && runner.IsRunning)
+            {
+                DialogResult r = MessageBox.Show(owner, "Restart \"" + runner.DisplayName + "\" now to apply the new settings?",
+                    Program.AppName, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                if (r == DialogResult.Yes)
+                {
+                    runner.Restart();
+                }
+            }
+        }
+
+        public void RemoveApp(ConsoleRunner runner, IWin32Window owner)
+        {
+            AppEntry entry = Find(runner);
+            if (entry == null)
+            {
+                return;
+            }
+
+            string q = runner.IsRunning
+                ? "\"" + runner.DisplayName + "\" is running. Stop it and remove it from the list?"
+                : "Remove \"" + runner.DisplayName + "\" from the list? (The script file is not deleted.)";
+            if (MessageBox.Show(owner, q, Program.AppName, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            {
+                return;
+            }
+
+            DisposeEntry(entry);
+            _entries.Remove(entry);
+            _settings.Apps.Remove(runner.Config);
+            SaveSettings();
+            UpdateManagerIconVisibility();
+        }
+
+        public void MoveApp(ConsoleRunner runner, int delta)
+        {
+            AppEntry entry = Find(runner);
+            int i = _entries.IndexOf(entry);
+            int j = i + delta;
+            if (entry == null || j < 0 || j >= _entries.Count)
+            {
+                return;
+            }
+
+            _entries.RemoveAt(i);
+            _entries.Insert(j, entry);
+            _settings.Apps.Remove(runner.Config);
+            _settings.Apps.Insert(j, runner.Config);
+            SaveSettings();
+
+            // Re-add icons in the new order.
+            foreach (AppEntry e in _entries)
+            {
+                e.Icon.Visible = false;
+            }
+
+            foreach (AppEntry e in _entries)
+            {
+                e.Icon.Visible = e.Runner.Config.ShowTrayIcon;
+            }
+        }
+
+        public void SetShell(ConsoleRunner runner, ShellKind shell)
+        {
+            AppConfig cfg = runner.Config.Clone();
+            cfg.Shell = shell;
+            int index = _settings.Apps.IndexOf(runner.Config);
+            if (index >= 0)
+            {
+                _settings.Apps[index] = cfg;
+            }
+
+            runner.UpdateConfig(cfg);
+            SaveSettings();
+            if (runner.IsRunning)
+            {
+                runner.Restart();
+            }
+        }
+
+        public void SaveSettings()
+        {
+            SettingsStore.Save(_settings);
+        }
+
+        private void DisposeEntry(AppEntry entry)
+        {
+            if (entry.Form != null && !entry.Form.IsDisposed)
+            {
+                entry.Form.Detach();
+                entry.Form.Dispose();
+            }
+
+            entry.Runner.Dispose();
+            entry.Icon.Visible = false;
+            entry.Icon.Dispose();
+            entry.Menu.Dispose();
+            ReleaseIcon(entry);
+        }
+
+        private static void ReleaseIcon(AppEntry entry)
+        {
+            if (entry.CurrentIcon != null)
+            {
+                entry.CurrentIcon.Dispose();
+                NativeMethods.DestroyIcon(entry.CurrentHIcon);
+                entry.CurrentIcon = null;
+                entry.CurrentHIcon = IntPtr.Zero;
+            }
+        }
+
+        // =====================================================================
+        // Windows
+        // =====================================================================
+
+        public void ShowManager()
+        {
+            if (_exiting)
+            {
+                return;
+            }
+
+            if (_mainForm == null || _mainForm.IsDisposed)
+            {
+                _mainForm = new MainForm(this);
+            }
+
+            _mainForm.Show();
+            if (_mainForm.WindowState == FormWindowState.Minimized)
+            {
+                _mainForm.WindowState = FormWindowState.Normal;
+            }
+
+            _mainForm.Activate();
+        }
+
+        public void ShowConsole(ConsoleRunner runner)
+        {
+            AppEntry entry = Find(runner);
+            if (entry != null)
+            {
+                ShowConsole(entry);
+            }
+        }
+
+        private void ShowConsole(AppEntry entry)
+        {
+            if (entry.Form == null || entry.Form.IsDisposed)
+            {
+                entry.Form = new ConsoleForm(entry.Runner, this);
+            }
+
+            entry.Form.Show();
+            if (entry.Form.WindowState == FormWindowState.Minimized)
+            {
+                entry.Form.WindowState = FormWindowState.Normal;
+            }
+
+            entry.Form.Activate();
+        }
+
+        private void ToggleConsole(AppEntry entry)
+        {
+            if (entry.Form != null && !entry.Form.IsDisposed && entry.Form.Visible && entry.Form.WindowState != FormWindowState.Minimized && Form.ActiveForm == entry.Form)
+            {
+                entry.Form.Hide();
+            }
+            else
+            {
+                ShowConsole(entry);
+            }
+        }
+
+        public void EditApp(ConsoleRunner runner, IWin32Window owner)
+        {
+            using (var f = new AppEditForm(runner.Config.Clone(), false))
+            {
+                if (f.ShowDialog(owner) == DialogResult.OK)
+                {
+                    UpdateApp(runner, f.Result, owner);
+                }
+            }
+        }
+
+        public void NewApp(IWin32Window owner, string commandOrNull)
+        {
+            var cfg = new AppConfig();
+            if (!string.IsNullOrEmpty(commandOrNull))
+            {
+                cfg.Command = commandOrNull;
+                cfg.Name = Path.GetFileNameWithoutExtension(commandOrNull);
+            }
+
+            using (var f = new AppEditForm(cfg, true))
+            {
+                if (f.ShowDialog(owner) == DialogResult.OK)
+                {
+                    ConsoleRunner r = AddApp(f.Result, f.StartNow);
+                    if (f.StartNow)
+                    {
+                        ShowConsole(r);
+                    }
+                }
+            }
+        }
+
+        // =====================================================================
+        // Timer / icons
+        // =====================================================================
+
+        private void Timer_Tick(object sender, EventArgs e)
+        {
+            _blink = !_blink;
+            DateTime now = DateTime.UtcNow;
+            foreach (AppEntry entry in _entries.ToArray())
+            {
+                entry.Runner.Tick(now);
+                UpdateIcon(entry);
+                Notify(entry);
+            }
+
+            if (_mainForm != null && !_mainForm.IsDisposed && _mainForm.Visible)
+            {
+                _mainForm.RefreshList();
+            }
+        }
+
+        private void UpdateIcon(AppEntry entry)
+        {
+            ConsoleRunner r = entry.Runner;
+            bool visible = r.Config.ShowTrayIcon;
+            if (!visible)
+            {
+                entry.Icon.Visible = false;
+                return;
+            }
+
+            int size = Math.Max(16, SystemInformation.SmallIconSize.Width);
+            RunnerState state = r.State;
+            bool alive = r.IsRunning;
+            int cpuKey = alive ? (int)Math.Round(r.CpuPercent * 2) : 0;
+            bool frame = state == RunnerState.WaitingInput && (r.WaitingFor.TotalSeconds > 15 || _blink);
+            string label = r.EffectiveLabel;
+            string key = size + "|" + label + "|" + state + "|" + cpuKey + "|" + frame;
+            if (key != entry.RenderKey)
+            {
+                using (Bitmap bmp = TrayIconRenderer.Render(size, label, state, r.CpuPercent, frame))
+                {
+                    IntPtr h = bmp.GetHicon();
+                    Icon icon = Icon.FromHandle(h);
+                    entry.Icon.Icon = icon;
+                    ReleaseIcon(entry);
+                    entry.CurrentIcon = icon;
+                    entry.CurrentHIcon = h;
+                }
+
+                entry.RenderKey = key;
+            }
+
+            string tip = r.DisplayName + "\n" + r.StateText + (alive && !(state == RunnerState.Paused) ? " · CPU " + r.CpuPercent.ToString("0.0") + "%" : "");
+            tip = Truncate(tip);
+            if (tip != entry.Tooltip)
+            {
+                entry.Icon.Text = tip;
+                entry.Tooltip = tip;
+            }
+
+            if (!entry.Icon.Visible)
+            {
+                entry.Icon.Visible = true;
+            }
+        }
+
+        private void Notify(AppEntry entry)
+        {
+            RunnerState now = entry.Runner.State;
+            RunnerState before = entry.LastState;
+            entry.LastState = now;
+            if (now == before || !entry.Runner.Config.ShowTrayIcon)
+            {
+                return;
+            }
+
+            bool consoleVisible = entry.Form != null && !entry.Form.IsDisposed && entry.Form.Visible;
+            if (now == RunnerState.WaitingInput && _settings.NotifyOnInput && !consoleVisible && !string.IsNullOrWhiteSpace(entry.Runner.Config.Command))
+            {
+                string prompt = entry.Runner.PendingLine.Trim();
+                entry.Icon.ShowBalloonTip(4000, entry.Runner.DisplayName + " is waiting for input",
+                    prompt.Length > 0 ? prompt : "Click to open the console.", ToolTipIcon.Info);
+            }
+            else if ((now == RunnerState.Failed || now == RunnerState.RestartPending) && _settings.NotifyOnCrash)
+            {
+                entry.Icon.ShowBalloonTip(5000, entry.Runner.DisplayName + " stopped with an error",
+                    entry.Runner.StateText, ToolTipIcon.Error);
+            }
+        }
+
+        private void UpdateManagerIconVisibility()
+        {
+            bool anyAppIcon = _entries.Exists(e => e.Runner.Config.ShowTrayIcon);
+            _managerIcon.Visible = _settings.ShowManagerIcon || !anyAppIcon;
+        }
+
+        public void SetManagerIconVisible(bool visible)
+        {
+            _settings.ShowManagerIcon = visible;
+            SaveSettings();
+            UpdateManagerIconVisibility();
+        }
+
+        private static string Truncate(string s)
+        {
+            return s.Length <= MaxTooltip ? s : s.Substring(0, MaxTooltip - 1) + "…";
+        }
+
+        private static Icon LoadAppIcon()
+        {
+            try
+            {
+                Icon icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+                if (icon != null)
+                {
+                    return new Icon(icon, SystemInformation.SmallIconSize);
+                }
+            }
+            catch (Exception)
+            {
+                // fall through
+            }
+
+            return SystemIcons.Application;
+        }
+
+        // =====================================================================
+        // Menus
+        // =====================================================================
+
+        private static ToolStripMenuItem Item(string text, Action action, bool enabled = true, bool isChecked = false)
+        {
+            var item = new ToolStripMenuItem(text) { Enabled = enabled, Checked = isChecked };
+            if (action != null)
+            {
+                item.Click += (s, e) => action();
+            }
+
+            return item;
+        }
+
+        private void BuildAppMenu(AppEntry entry)
+        {
+            ConsoleRunner r = entry.Runner;
+            ContextMenuStrip m = entry.Menu;
+            m.Items.Clear();
+            bool running = r.IsRunning;
+            bool paused = r.State == RunnerState.Paused;
+
+            var header = Item(r.DisplayName + "  —  " + r.StateText + (running ? ", CPU " + r.CpuPercent.ToString("0.0") + "%" : ""), null, false);
+            m.Items.Add(header);
+            m.Items.Add(new ToolStripSeparator());
+
+            ToolStripMenuItem show = Item("Show console", () => ShowConsole(entry));
+            show.Font = new Font(show.Font, FontStyle.Bold);
+            m.Items.Add(show);
+            if (running && !r.IsCaptured)
+            {
+                m.Items.Add(Item(r.IsWindowShown ? "Hide real console window" : "Show real console window", () => r.ShowRealWindow(!r.IsWindowShown)));
+            }
+
+            m.Items.Add(new ToolStripSeparator());
+            if (running)
+            {
+                m.Items.Add(Item(paused ? "Resume" : "Pause", r.TogglePause));
+                m.Items.Add(Item("Stop", r.Stop));
+                m.Items.Add(Item("Restart", r.Restart));
+                m.Items.Add(Item("Send Ctrl+C", () => r.SendCtrlC(), !paused));
+                if (r.State == RunnerState.WaitingInput)
+                {
+                    m.Items.Add(Item("Send Enter", () => r.SendLine("")));
+                }
+            }
+            else
+            {
+                m.Items.Add(Item("Start", r.Start));
+                if (r.State == RunnerState.RestartPending)
+                {
+                    m.Items.Add(Item("Cancel restart", r.Stop));
+                }
+            }
+
+            // custom buttons / text boxes from directives
+            ScriptDirectives d = r.Directives;
+            if (d.Buttons.Count > 0 || d.TextBoxes.Count > 0)
+            {
+                m.Items.Add(new ToolStripSeparator());
+                foreach (ButtonSpec b in d.Buttons)
+                {
+                    ButtonSpec button = b;
+                    m.Items.Add(Item(button.Caption, () => ButtonActions.Execute(button, r, null)));
+                }
+
+                foreach (TextBoxSpec t in d.TextBoxes)
+                {
+                    string value = t.Value;
+                    m.Items.Add(Item((string.IsNullOrEmpty(t.Caption) ? "" : t.Caption + ": ") + value + "   (copy)", () => ButtonActions.CopyText(value)));
+                }
+            }
+
+            if (r.DetectedUrls.Count > 0)
+            {
+                var links = new ToolStripMenuItem("Links found in output");
+                foreach (string u in r.DetectedUrls)
+                {
+                    string url = u;
+                    var sub = new ToolStripMenuItem(url);
+                    sub.DropDownItems.Add(Item("Open", () => ButtonActions.Open(url)));
+                    sub.DropDownItems.Add(Item("Copy", () => ButtonActions.CopyText(url)));
+                    links.DropDownItems.Add(sub);
+                }
+
+                links.DropDownItems.Add(new ToolStripSeparator());
+                links.DropDownItems.Add(Item("Clear list", r.ClearDetectedUrls));
+                m.Items.Add(new ToolStripSeparator());
+                m.Items.Add(links);
+            }
+
+            m.Items.Add(new ToolStripSeparator());
+            var shell = new ToolStripMenuItem("Shell");
+            ShellKind current = r.Config.Shell;
+            shell.DropDownItems.Add(Item("Auto (" + CommandBuilder.EffectiveShell(WithShell(r.Config, ShellKind.Auto), r.Directives) + ")", () => SetShell(r, ShellKind.Auto), true, current == ShellKind.Auto));
+            shell.DropDownItems.Add(Item("cmd", () => SetShell(r, ShellKind.Cmd), true, current == ShellKind.Cmd));
+            shell.DropDownItems.Add(Item("Windows PowerShell", () => SetShell(r, ShellKind.PowerShell), true, current == ShellKind.PowerShell));
+            shell.DropDownItems.Add(Item("PowerShell 7 (pwsh)", () => SetShell(r, ShellKind.Pwsh), true, current == ShellKind.Pwsh));
+            shell.DropDownItems.Add(Item("Direct (exe, no shell)", () => SetShell(r, ShellKind.Direct), true, current == ShellKind.Direct));
+            m.Items.Add(shell);
+
+            var more = new ToolStripMenuItem("More");
+            string script = CommandBuilder.ResolveScriptPath(r.Config);
+            more.DropDownItems.Add(Item("Edit script in Notepad", () => ButtonActions.EditFile(script), script != null));
+            more.DropDownItems.Add(Item("Open working folder", () => ButtonActions.OpenFolder(ButtonActions.WorkingFolder(r))));
+            more.DropDownItems.Add(Item("Open log file", () => ButtonActions.EditFile(r.LogPath), File.Exists(r.LogPath)));
+            more.DropDownItems.Add(Item("Copy command line", () => ButtonActions.CopyText(r.CommandLine), r.CommandLine.Length > 0));
+            m.Items.Add(more);
+            m.Items.Add(Item("Settings…", () => EditApp(r, null)));
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(Item("Manager…", ShowManager));
+            m.Items.Add(Item("Exit " + Program.AppName, ExitApplication));
+        }
+
+        private static AppConfig WithShell(AppConfig cfg, ShellKind shell)
+        {
+            AppConfig c = cfg.Clone();
+            c.Shell = shell;
+            return c;
+        }
+
+        private void ManagerMenu_Opening(object sender, System.ComponentModel.CancelEventArgs e)
+        {
+            ContextMenuStrip m = _managerMenu;
+            m.Items.Clear();
+            ToolStripMenuItem open = Item("Open manager", ShowManager);
+            open.Font = new Font(open.Font, FontStyle.Bold);
+            m.Items.Add(open);
+            m.Items.Add(Item("Add app…", () => NewApp(null, null)));
+            m.Items.Add(new ToolStripSeparator());
+
+            foreach (AppEntry entry in _entries)
+            {
+                AppEntry en = entry;
+                var sub = new ToolStripMenuItem(en.Runner.DisplayName + "  —  " + en.Runner.StateText);
+                sub.DropDownItems.Add(Item("Show console", () => ShowConsole(en)));
+                sub.DropDownItems.Add(en.Runner.IsRunning ? Item("Stop", en.Runner.Stop) : Item("Start", en.Runner.Start));
+                sub.DropDownItems.Add(Item("Restart", en.Runner.Restart));
+                m.Items.Add(sub);
+            }
+
+            if (_entries.Count > 0)
+            {
+                m.Items.Add(new ToolStripSeparator());
+                m.Items.Add(Item("Start all", StartAll));
+                m.Items.Add(Item("Stop all", StopAll));
+                m.Items.Add(new ToolStripSeparator());
+            }
+
+            if ((DateTime.UtcNow - _autorunCheckedUtc).TotalSeconds > 30)
+            {
+                try
+                {
+                    _autorunCached = StartupManager.IsEnabled();
+                }
+                catch (Exception)
+                {
+                    _autorunCached = false;
+                }
+
+                _autorunCheckedUtc = DateTime.UtcNow;
+            }
+
+            bool autorun = _autorunCached;
+            m.Items.Add(Item("Start with Windows", () => SetAutorun(!autorun, null), true, autorun));
+            if (!StartupManager.IsElevated)
+            {
+                m.Items.Add(Item("Restart as administrator", RestartElevated));
+            }
+
+            m.Items.Add(Item("Open settings folder", () => ButtonActions.OpenFolder(SettingsStore.Folder)));
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(Item("Exit", ExitApplication));
+            e.Cancel = false;
+        }
+
+        public void StartAll()
+        {
+            foreach (AppEntry e in _entries)
+            {
+                e.Runner.Start();
+            }
+        }
+
+        public void StopAll()
+        {
+            foreach (AppEntry e in _entries)
+            {
+                e.Runner.Stop();
+            }
+        }
+
+        public bool SetAutorun(bool enable, IWin32Window owner)
+        {
+            _autorunCheckedUtc = DateTime.MinValue;
+            try
+            {
+                if (enable)
+                {
+                    StartupManager.Enable();
+                }
+                else
+                {
+                    StartupManager.Disable();
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(owner, ex.Message, Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
+            }
+        }
+
+        public void RestartElevated()
+        {
+            int running = _entries.FindAll(e => e.Runner.IsRunning).Count;
+            if (running > 0 && MessageBox.Show(
+                    running + " app(s) are running. They will be stopped and started again as administrator" +
+                    (_settings.RestoreRunningApps ? "." : " only if \"Restore apps that were running\" is on.") + "\n\nContinue?",
+                    Program.AppName, MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK)
+            {
+                return;
+            }
+
+            RememberRunning();
+            SaveSettings();
+            if (StartupManager.RestartElevated())
+            {
+                Shutdown();
+            }
+        }
+
+        // =====================================================================
+        // Exit
+        // =====================================================================
+
+        private void RememberRunning()
+        {
+            foreach (AppEntry e in _entries)
+            {
+                e.Runner.Config.WasRunning = e.Runner.IsRunning || e.Runner.State == RunnerState.RestartPending;
+            }
+        }
+
+        private void SystemEvents_SessionEnding(object sender, SessionEndingEventArgs e)
+        {
+            RememberRunning();
+            SaveSettings();
+        }
+
+        public void ExitApplication()
+        {
+            int running = _entries.FindAll(e => e.Runner.IsRunning).Count;
+            if (running > 0 && _settings.ConfirmExit)
+            {
+                DialogResult r = MessageBox.Show(
+                    running + " app(s) are still running. Exiting " + Program.AppName + " stops them.\n\nExit?",
+                    Program.AppName, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+                if (r != DialogResult.Yes)
+                {
+                    return;
+                }
+            }
+
+            RememberRunning();
+            SaveSettings();
+            Shutdown();
+        }
+
+        private void Shutdown()
+        {
+            if (_exiting)
+            {
+                return;
+            }
+
+            _exiting = true;
+            _timer.Stop();
+            SystemEvents.SessionEnding -= SystemEvents_SessionEnding;
+            SingleInstance.Stop();
+            foreach (AppEntry e in _entries)
+            {
+                DisposeEntry(e);
+            }
+
+            _entries.Clear();
+            _managerIcon.Visible = false;
+            if (_mainForm != null && !_mainForm.IsDisposed)
+            {
+                _mainForm.Dispose();
+            }
+
+            ExitThread();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                if (!_exiting)
+                {
+                    RememberRunning();
+                    SaveSettings();
+                    Shutdown();
+                }
+
+                _timer.Dispose();
+                _managerIcon.Dispose();
+                _managerMenu.Dispose();
+                _invoker.Dispose();
+            }
+
+            base.Dispose(disposing);
+        }
+    }
+}

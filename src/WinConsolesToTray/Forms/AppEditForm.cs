@@ -1,0 +1,227 @@
+using System;
+using System.ComponentModel;
+using System.Drawing;
+using System.IO;
+using System.Text;
+using System.Windows.Forms;
+
+namespace WinConsolesToTray
+{
+    /// <summary>Add / edit one console app.</summary>
+    public partial class AppEditForm : Form
+    {
+        private static readonly RunnerState[] PreviewStates =
+        {
+            RunnerState.Running, RunnerState.WaitingInput, RunnerState.Paused, RunnerState.Exited, RunnerState.Failed
+        };
+
+        private static readonly double[] PreviewCpu = { 0, 2, 25, 90 };
+
+        private readonly AppConfig _config;
+        private int _previewStep;
+        private Bitmap _preview;
+
+        public AppEditForm()
+        {
+            // for the Visual Studio designer
+            InitializeComponent();
+        }
+
+        public AppEditForm(AppConfig config, bool isNew)
+            : this()
+        {
+            _config = config;
+            Text = isNew ? "Add console app" : "Settings — " + (string.IsNullOrEmpty(config.Name) ? config.Command : config.Name);
+            chkStartNow.Visible = isNew;
+            LoadFields();
+        }
+
+        /// <summary>The edited settings (after OK).</summary>
+        [Browsable(false)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public AppConfig Result { get; private set; }
+
+        [Browsable(false)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public bool StartNow
+        {
+            get { return chkStartNow.Checked; }
+        }
+
+        private void LoadFields()
+        {
+            txtName.Text = _config.Name;
+            txtCommand.Text = _config.Command;
+            txtArguments.Text = _config.Arguments;
+            txtWorkDir.Text = _config.WorkingDirectory;
+            cboShell.SelectedIndex = (int)_config.Shell;
+            cboMode.SelectedIndex = (int)_config.Mode;
+            cboEncoding.Text = string.IsNullOrEmpty(_config.Encoding) ? "utf-8" : _config.Encoding;
+            txtLabel.Text = _config.Label;
+            chkAutostart.Checked = _config.Autostart;
+            chkRestart.Checked = _config.RestartOnCrash;
+            chkShowIcon.Checked = _config.ShowTrayIcon;
+            txtDirectives.Text = (_config.ExtraDirectives ?? "").Replace("\r\n", "\n").Replace("\n", "\r\n");
+            UpdateInfo();
+        }
+
+        private AppConfig ReadFields()
+        {
+            AppConfig c = _config.Clone();
+            c.Name = txtName.Text.Trim();
+            c.Command = txtCommand.Text.Trim();
+            c.Arguments = txtArguments.Text.Trim();
+            c.WorkingDirectory = txtWorkDir.Text.Trim();
+            c.Shell = (ShellKind)Math.Max(0, cboShell.SelectedIndex);
+            c.Mode = (RunMode)Math.Max(0, cboMode.SelectedIndex);
+            c.Encoding = cboEncoding.Text.Trim();
+            c.Label = txtLabel.Text;
+            c.Autostart = chkAutostart.Checked;
+            c.RestartOnCrash = chkRestart.Checked;
+            c.ShowTrayIcon = chkShowIcon.Checked;
+            c.ExtraDirectives = txtDirectives.Text.Replace("\r\n", "\n");
+            return c;
+        }
+
+        /// <summary>Shows what will be started and what the script's directives say; redraws the preview.</summary>
+        private void UpdateInfo()
+        {
+            if (_config == null)
+            {
+                return;
+            }
+
+            AppConfig c = ReadFields();
+            ScriptDirectives d = ScriptDirectives.ForApp(c);
+            var sb = new StringBuilder();
+            string script = CommandBuilder.ResolveScriptPath(c);
+            if (c.Command.Length == 0)
+            {
+                sb.Append("Interactive shell. ");
+            }
+            else if (script == null && (c.Command.EndsWith(".bat", StringComparison.OrdinalIgnoreCase) || c.Command.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase) || c.Command.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase)))
+            {
+                sb.Append("⚠ File not found. ");
+            }
+
+            sb.Append("Runs with: " + CommandBuilder.EffectiveShell(c, d) + ", " + (CommandBuilder.EffectiveMode(c, d) == RunMode.Captured ? "captured" : "hidden window"));
+            if (d.NeedsRealConsole && c.Mode == RunMode.Auto)
+            {
+                sb.Append(" (script uses timeout/choice)");
+            }
+
+            sb.Append(". Directives found: " + d.DirectiveCount);
+            if (!string.IsNullOrEmpty(d.Label))
+            {
+                sb.Append(", label \"" + d.Label.Replace("\n", "\\n") + "\"");
+            }
+
+            if (d.Buttons.Count > 0)
+            {
+                sb.Append(", " + d.Buttons.Count + " button(s)");
+            }
+
+            if (d.TextBoxes.Count > 0)
+            {
+                sb.Append(", " + d.TextBoxes.Count + " text box(es)");
+            }
+
+            sb.Append('.');
+            if (d.Warnings.Count > 0)
+            {
+                sb.Append("\n⚠ " + string.Join("; ", d.Warnings.ToArray()));
+            }
+
+            lblScriptInfo.Text = sb.ToString();
+
+            string label = !string.IsNullOrWhiteSpace(c.Label)
+                ? ScriptDirectives.UnescapeLabel(c.Label)
+                : (!string.IsNullOrWhiteSpace(d.Label) ? d.Label : ConsoleRunner.AutoLabel(!string.IsNullOrWhiteSpace(c.Name) ? c.Name : (script != null ? Path.GetFileNameWithoutExtension(script) : c.Command)));
+            RunnerState state = PreviewStates[_previewStep % PreviewStates.Length];
+            double cpu = PreviewCpu[(_previewStep / PreviewStates.Length) % PreviewCpu.Length];
+            int size = Math.Max(16, SystemInformation.SmallIconSize.Width);
+            int zoom = Math.Max(1, (picPreview.ClientSize.Width - 4) / size);
+            Bitmap old = _preview;
+            _preview = TrayIconRenderer.RenderPreview(size, zoom, label, state, cpu);
+            picPreview.Image = _preview;
+            if (old != null)
+            {
+                old.Dispose();
+            }
+
+            toolTip.SetToolTip(picPreview, "Preview: " + state + ", CPU " + cpu + "%. Click for other states.");
+        }
+
+        private void AnyField_Changed(object sender, EventArgs e)
+        {
+            UpdateInfo();
+        }
+
+        private void picPreview_Click(object sender, EventArgs e)
+        {
+            _previewStep++;
+            UpdateInfo();
+        }
+
+        private void btnBrowseCommand_Click(object sender, EventArgs e)
+        {
+            using (var dlg = new OpenFileDialog())
+            {
+                dlg.Title = "Choose a console app or script";
+                dlg.Filter = "Scripts and programs (*.bat;*.cmd;*.ps1;*.exe)|*.bat;*.cmd;*.ps1;*.exe|All files (*.*)|*.*";
+                string current = CommandBuilder.ResolveScriptPath(ReadFields());
+                if (current != null)
+                {
+                    dlg.InitialDirectory = Path.GetDirectoryName(current);
+                }
+
+                if (dlg.ShowDialog(this) == DialogResult.OK)
+                {
+                    txtCommand.Text = dlg.FileName;
+                    if (string.IsNullOrWhiteSpace(txtName.Text))
+                    {
+                        txtName.Text = Path.GetFileNameWithoutExtension(dlg.FileName);
+                    }
+                }
+            }
+        }
+
+        private void btnBrowseWorkDir_Click(object sender, EventArgs e)
+        {
+            using (var dlg = new FolderBrowserDialog())
+            {
+                dlg.SelectedPath = txtWorkDir.Text;
+                if (dlg.ShowDialog(this) == DialogResult.OK)
+                {
+                    txtWorkDir.Text = dlg.SelectedPath;
+                }
+            }
+        }
+
+        private void btnOK_Click(object sender, EventArgs e)
+        {
+            AppConfig c = ReadFields();
+            if (c.Name.Length == 0)
+            {
+                string script = CommandBuilder.ResolveScriptPath(c);
+                c.Name = script != null ? Path.GetFileNameWithoutExtension(script) : (c.Command.Length > 0 ? c.Command : c.Shell == ShellKind.PowerShell || c.Shell == ShellKind.Pwsh ? "PowerShell" : "cmd");
+            }
+
+            Result = c;
+            DialogResult = DialogResult.OK;
+            Close();
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            picPreview.Image = null;
+            if (_preview != null)
+            {
+                _preview.Dispose();
+                _preview = null;
+            }
+
+            base.OnFormClosed(e);
+        }
+    }
+}
