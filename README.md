@@ -36,6 +36,8 @@ Left-click an icon to open its console window. Right-click it for the menu: Paus
 - Interactive shells: leave *Command* empty to get a cmd or PowerShell you can type into
 - Job objects: when WinConsolesToTray exits (even if it crashes), all its apps and their children are stopped, so no orphans are left behind
 - Single instance; drag & drop `.bat`/`.ps1`/`.exe` files onto the manager list
+- **Add from a copied prompt line**: copy `C:\projects\site>npx serve` (or `PS C:\projects\site> npm run dev`) from a console window, then press **Add…** (or Ctrl+V in the manager list). The folder and command are filled in automatically; the **From clipboard** button in the settings dialog does the same at any time
+- **Clone** an app (Ctrl+D) to run a copy with small changes
 
 ## Build
 

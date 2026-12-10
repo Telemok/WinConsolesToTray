@@ -160,6 +160,7 @@ namespace WinConsolesToTray
             bool has = r != null;
             bool running = has && r.IsRunning;
             tsbEdit.Enabled = has;
+            tsbClone.Enabled = has;
             tsbRemove.Enabled = has;
             tsbStart.Enabled = has && !running;
             tsbStop.Enabled = running || (has && r.State == RunnerState.RestartPending);
@@ -212,6 +213,14 @@ namespace WinConsolesToTray
 
         private void listApps_KeyDown(object sender, KeyEventArgs e)
         {
+            if (e.KeyCode == Keys.V && e.Control)
+            {
+                // Ctrl+V: add an app from a copied "C:\dir>command" line
+                e.SuppressKeyPress = true;
+                tsbAdd_Click(sender, EventArgs.Empty);
+                return;
+            }
+
             if (Selected == null)
             {
                 return;
@@ -229,6 +238,11 @@ namespace WinConsolesToTray
             else if (e.KeyCode == Keys.F2)
             {
                 _context.EditApp(Selected, this);
+            }
+            else if (e.KeyCode == Keys.D && e.Control)
+            {
+                e.SuppressKeyPress = true;
+                CloneSelected();
             }
         }
 
@@ -272,6 +286,27 @@ namespace WinConsolesToTray
             {
                 _context.EditApp(Selected, this);
                 RefreshList();
+            }
+        }
+
+        private void tsbClone_Click(object sender, EventArgs e)
+        {
+            CloneSelected();
+        }
+
+        private void CloneSelected()
+        {
+            if (Selected == null)
+            {
+                return;
+            }
+
+            ConsoleRunner copy = _context.CloneApp(Selected, this);
+            _imagesKey = null;
+            RefreshList();
+            if (copy != null)
+            {
+                SelectRunner(copy);
             }
         }
 

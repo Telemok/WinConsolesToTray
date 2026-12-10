@@ -34,6 +34,12 @@ namespace WinConsolesToTray
             Text = isNew ? "Add console app" : "Settings — " + (string.IsNullOrEmpty(config.Name) ? config.Command : config.Name);
             chkStartNow.Visible = isNew;
             LoadFields();
+
+            // A new, empty app: take "C:\dir>command" from the clipboard if it is there.
+            if (isNew && string.IsNullOrWhiteSpace(config.Command) && string.IsNullOrWhiteSpace(config.WorkingDirectory) && FillFromClipboard(false))
+            {
+                Text = "Add console app \u2014 filled from the clipboard";
+            }
         }
 
         /// <summary>The edited settings (after OK).</summary>
@@ -150,6 +156,59 @@ namespace WinConsolesToTray
             }
 
             toolTip.SetToolTip(picPreview, "Preview: " + state + ", CPU " + cpu + "%. Click for other states.");
+        }
+
+        /// <summary>Fills the folder and command from a copied prompt line. Returns false if the clipboard has none.</summary>
+        private bool FillFromClipboard(bool showMessage)
+        {
+            string text = null;
+            try
+            {
+                if (Clipboard.ContainsText())
+                {
+                    text = Clipboard.GetText();
+                }
+            }
+            catch (Exception)
+            {
+                // clipboard busy
+            }
+
+            PromptLineParser.Result r;
+            if (!PromptLineParser.TryParse(text, out r))
+            {
+                if (showMessage)
+                {
+                    MessageBox.Show(this,
+                        "The clipboard has no line like\n\n    C:\\projects\\site>npx serve\n    PS C:\\projects\\site> npm run dev\n\nCopy the line (prompt and command) from a cmd or PowerShell window and try again.",
+                        Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+
+                return false;
+            }
+
+            string oldAutoName = AutoName(txtCommand.Text);
+            txtWorkDir.Text = r.WorkingDirectory;
+            txtCommand.Text = r.Command;
+            txtArguments.Text = "";
+            cboShell.SelectedIndex = r.Shell == ShellKind.PowerShell ? (int)ShellKind.PowerShell : (int)ShellKind.Auto;
+            if (string.IsNullOrWhiteSpace(txtName.Text) || txtName.Text == oldAutoName)
+            {
+                txtName.Text = r.SuggestedName;
+            }
+
+            return true;
+        }
+
+        private static string AutoName(string command)
+        {
+            PromptLineParser.Result r = new PromptLineParser.Result { Command = command ?? "" };
+            return r.SuggestedName;
+        }
+
+        private void btnFromClipboard_Click(object sender, EventArgs e)
+        {
+            FillFromClipboard(true);
         }
 
         private void AnyField_Changed(object sender, EventArgs e)

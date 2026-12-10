@@ -159,8 +159,25 @@ namespace WinConsolesToTray
 
         public ConsoleRunner AddApp(AppConfig cfg, bool start)
         {
-            _settings.Apps.Add(cfg);
+            return AddApp(cfg, start, -1);
+        }
+
+        /// <param name="index">Position in the list (-1 = at the end).</param>
+        private ConsoleRunner AddApp(AppConfig cfg, bool start, int index)
+        {
             AppEntry entry = AddEntry(cfg);
+            if (index >= 0 && index < _entries.Count - 1)
+            {
+                _entries.Remove(entry);
+                _entries.Insert(index, entry);
+                _settings.Apps.Insert(index, cfg);
+                ReorderIcons();
+            }
+            else
+            {
+                _settings.Apps.Add(cfg);
+            }
+
             SaveSettings();
             UpdateManagerIconVisibility();
             if (start)
@@ -248,7 +265,12 @@ namespace WinConsolesToTray
             _settings.Apps.Insert(j, runner.Config);
             SaveSettings();
 
-            // Re-add icons in the new order.
+            ReorderIcons();
+        }
+
+        /// <summary>Tray icons appear in the order they were shown, so hide and show them all again.</summary>
+        private void ReorderIcons()
+        {
             foreach (AppEntry e in _entries)
             {
                 e.Icon.Visible = false;
@@ -401,6 +423,41 @@ namespace WinConsolesToTray
                         ShowConsole(r);
                     }
                 }
+            }
+        }
+
+        /// <summary>
+        /// Opens the settings dialog with a copy of the app (new id, name + " (copy)").
+        /// OK adds the copy right below the original.
+        /// </summary>
+        public ConsoleRunner CloneApp(ConsoleRunner source, IWin32Window owner)
+        {
+            AppEntry sourceEntry = Find(source);
+            if (sourceEntry == null)
+            {
+                return null;
+            }
+
+            AppConfig cfg = source.Config.Clone();
+            cfg.Id = Guid.NewGuid().ToString("N");
+            cfg.Name = (string.IsNullOrWhiteSpace(cfg.Name) ? source.DisplayName : cfg.Name) + " (copy)";
+            cfg.WasRunning = false;
+
+            using (var f = new AppEditForm(cfg, true))
+            {
+                f.Text = "Clone \u2014 " + source.DisplayName;
+                if (f.ShowDialog(owner) != DialogResult.OK)
+                {
+                    return null;
+                }
+
+                ConsoleRunner r = AddApp(f.Result, f.StartNow, _entries.IndexOf(sourceEntry) + 1);
+                if (f.StartNow)
+                {
+                    ShowConsole(r);
+                }
+
+                return r;
             }
         }
 
@@ -691,6 +748,7 @@ namespace WinConsolesToTray
             more.DropDownItems.Add(Item("Copy command line", () => ButtonActions.CopyText(r.CommandLine), r.CommandLine.Length > 0));
             m.Items.Add(more);
             m.Items.Add(Item("Settings…", () => EditApp(r, null)));
+            m.Items.Add(Item("Clone…", () => CloneApp(r, null)));
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add(Item("Manager…", ShowManager));
             m.Items.Add(Item("Exit " + Program.AppName, ExitApplication));

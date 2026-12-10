@@ -31,6 +31,7 @@ namespace WinConsolesToTray
             this.components = new System.ComponentModel.Container();
             this.lblName = new System.Windows.Forms.Label();
             this.txtName = new System.Windows.Forms.TextBox();
+            this.btnFromClipboard = new System.Windows.Forms.Button();
             this.lblCommand = new System.Windows.Forms.Label();
             this.txtCommand = new System.Windows.Forms.TextBox();
             this.btnBrowseCommand = new System.Windows.Forms.Button();
@@ -77,10 +78,22 @@ namespace WinConsolesToTray
             | System.Windows.Forms.AnchorStyles.Right)));
             this.txtName.Location = new System.Drawing.Point(130, 12);
             this.txtName.Name = "txtName";
-            this.txtName.Size = new System.Drawing.Size(498, 23);
+            this.txtName.Size = new System.Drawing.Size(398, 23);
             this.txtName.TabIndex = 1;
             this.toolTip.SetToolTip(this.txtName, "Shown in menus and tooltips. Empty = file name.");
             this.txtName.TextChanged += new System.EventHandler(this.AnyField_Changed);
+            //
+            // btnFromClipboard
+            //
+            this.btnFromClipboard.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.btnFromClipboard.Location = new System.Drawing.Point(534, 11);
+            this.btnFromClipboard.Name = "btnFromClipboard";
+            this.btnFromClipboard.Size = new System.Drawing.Size(94, 25);
+            this.btnFromClipboard.TabIndex = 30;
+            this.btnFromClipboard.Text = "From clipboard";
+            this.toolTip.SetToolTip(this.btnFromClipboard, "Fill the folder and command from a line copied from cmd or PowerShell,\r\nfor example:  C:\\projects\\site>npx serve   or   PS C:\\projects\\site> npm run dev");
+            this.btnFromClipboard.UseVisualStyleBackColor = true;
+            this.btnFromClipboard.Click += new System.EventHandler(this.btnFromClipboard_Click);
             //
             // lblCommand
             //
@@ -392,6 +405,7 @@ namespace WinConsolesToTray
             this.ClientSize = new System.Drawing.Size(640, 547);
             this.Controls.Add(this.lblName);
             this.Controls.Add(this.txtName);
+            this.Controls.Add(this.btnFromClipboard);
             this.Controls.Add(this.lblCommand);
             this.Controls.Add(this.txtCommand);
             this.Controls.Add(this.btnBrowseCommand);
@@ -437,6 +451,7 @@ namespace WinConsolesToTray
 
         private System.Windows.Forms.Label lblName;
         private System.Windows.Forms.TextBox txtName;
+        private System.Windows.Forms.Button btnFromClipboard;
         private System.Windows.Forms.Label lblCommand;
         private System.Windows.Forms.TextBox txtCommand;
         private System.Windows.Forms.Button btnBrowseCommand;

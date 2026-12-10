@@ -32,6 +32,7 @@ namespace WinConsolesToTray
             this.toolStrip = new System.Windows.Forms.ToolStrip();
             this.tsbAdd = new System.Windows.Forms.ToolStripButton();
             this.tsbEdit = new System.Windows.Forms.ToolStripButton();
+            this.tsbClone = new System.Windows.Forms.ToolStripButton();
             this.tsbRemove = new System.Windows.Forms.ToolStripButton();
             this.toolStripSeparator1 = new System.Windows.Forms.ToolStripSeparator();
             this.tsbStart = new System.Windows.Forms.ToolStripButton();
@@ -75,6 +76,7 @@ namespace WinConsolesToTray
             this.toolStrip.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.tsbAdd,
             this.tsbEdit,
+            this.tsbClone,
             this.tsbRemove,
             this.toolStripSeparator1,
             this.tsbStart,
@@ -109,6 +111,15 @@ namespace WinConsolesToTray
             this.tsbEdit.Size = new System.Drawing.Size(39, 22);
             this.tsbEdit.Text = "Edit…";
             this.tsbEdit.Click += new System.EventHandler(this.tsbEdit_Click);
+            //
+            // tsbClone
+            //
+            this.tsbClone.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+            this.tsbClone.Name = "tsbClone";
+            this.tsbClone.Size = new System.Drawing.Size(49, 22);
+            this.tsbClone.Text = "Clone…";
+            this.tsbClone.ToolTipText = "Add a copy of the selected app (Ctrl+D)";
+            this.tsbClone.Click += new System.EventHandler(this.tsbClone_Click);
             //
             // tsbRemove
             //
@@ -440,6 +451,7 @@ namespace WinConsolesToTray
         private System.Windows.Forms.ToolStrip toolStrip;
         private System.Windows.Forms.ToolStripButton tsbAdd;
         private System.Windows.Forms.ToolStripButton tsbEdit;
+        private System.Windows.Forms.ToolStripButton tsbClone;
         private System.Windows.Forms.ToolStripButton tsbRemove;
         private System.Windows.Forms.ToolStripSeparator toolStripSeparator1;
         private System.Windows.Forms.ToolStripButton tsbStart;
