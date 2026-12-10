@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
@@ -22,6 +23,11 @@ namespace WinConsolesToTray
         private bool _updatingShell;
         private string _buttonsKey;
         private int _historyCount = -1;
+        private bool _historyShown = true;
+
+        /// <summary>Up/Down position in the history: -1 = the line being typed, 0 = newest command.</summary>
+        private int _historyIndex = -1;
+        private string _draft = "";
 
         public ConsoleForm()
         {
@@ -235,7 +241,29 @@ namespace WinConsolesToTray
             _updatingShell = false;
 
             UpdateButtons();
+            UpdateFolderWarning();
             UpdateHistory();
+        }
+
+        /// <summary>Fixed-folder console: yellow bar when the console left its folder.</summary>
+        private void UpdateFolderWarning()
+        {
+            bool show = _runner.Config.FixedFolder && _runner.IsRunning && !_runner.IsInFixedFolder;
+            if (show)
+            {
+                lblWarning.Text = "\u26A0 Current folder is " + _runner.CurrentFolder + ", not " + _runner.FixedFolder +
+                    ". Commands typed here are not remembered and Up/Down history is off.";
+            }
+
+            if (panelWarning.Visible != show)
+            {
+                panelWarning.Visible = show;
+            }
+
+            if (_runner.Config.FixedFolder)
+            {
+                lblInfo.Text = "Fixed folder: " + _runner.FixedFolder + (_runner.IsRunning ? "   (now: " + _runner.CurrentFolder + ")" : "");
+            }
         }
 
         private static Color StatusTextColor(RunnerState state)
@@ -335,12 +363,23 @@ namespace WinConsolesToTray
 
         private void UpdateHistory()
         {
-            if (_runner.History.Items.Count == _historyCount)
+            bool available = _runner.HistoryAvailable;
+            if (_runner.History.Items.Count == _historyCount && available == _historyShown)
             {
                 return;
             }
 
             _historyCount = _runner.History.Items.Count;
+            _historyShown = available;
+            _historyIndex = -1;
+            if (!available)
+            {
+                string typed = cboInput.Text;
+                cboInput.Items.Clear();
+                cboInput.Text = typed;
+                return;
+            }
+
             string current = cboInput.Text;
             cboInput.BeginUpdate();
             cboInput.Items.Clear();
@@ -477,6 +516,9 @@ namespace WinConsolesToTray
             if (_runner.SendLine(text))
             {
                 cboInput.Text = "";
+                _historyIndex = -1;
+                _draft = "";
+                _historyCount = -1;
                 UpdateHistory();
             }
         }
@@ -499,8 +541,66 @@ namespace WinConsolesToTray
             UpdateState();
         }
 
+        private void btnBackToFolder_Click(object sender, EventArgs e)
+        {
+            _runner.GoToFixedFolder();
+            cboInput.Focus();
+        }
+
+        /// <summary>Up = older command, Down = newer, like cmd.exe. Off when a fixed-folder console left its folder.</summary>
+        private void NavigateHistory(int direction)
+        {
+            IList<string> items = _runner.History.Items;
+            if (!_runner.HistoryAvailable)
+            {
+                System.Media.SystemSounds.Beep.Play();
+                return;
+            }
+
+            if (items.Count == 0)
+            {
+                return;
+            }
+
+            if (_historyIndex == -1)
+            {
+                _draft = cboInput.Text;
+            }
+
+            int index = _historyIndex + direction;
+            if (index >= items.Count)
+            {
+                index = items.Count - 1;
+            }
+
+            if (index < -1)
+            {
+                index = -1;
+            }
+
+            _historyIndex = index;
+            cboInput.Text = index == -1 ? _draft : items[items.Count - 1 - index];
+            cboInput.SelectionStart = cboInput.Text.Length;
+            cboInput.SelectionLength = 0;
+        }
+
         private void cboInput_KeyDown(object sender, KeyEventArgs e)
         {
+            if ((e.KeyCode == Keys.Up || e.KeyCode == Keys.Down) && !cboInput.DroppedDown && !e.Alt)
+            {
+                e.SuppressKeyPress = true;
+                e.Handled = true;
+                NavigateHistory(e.KeyCode == Keys.Up ? 1 : -1);
+                return;
+            }
+
+            if (e.KeyCode == Keys.Escape && !cboInput.DroppedDown)
+            {
+                _historyIndex = -1;
+                cboInput.Text = "";
+                return;
+            }
+
             if (e.KeyCode == Keys.Enter && !cboInput.DroppedDown)
             {
                 e.SuppressKeyPress = true;

@@ -157,7 +157,7 @@ namespace WinConsolesToTray
     /// <summary>Input history of one app (history\&lt;app id&gt;.txt), newest last.</summary>
     public sealed class InputHistory
     {
-        private const int MaxItems = 300;
+        private const int MaxItems = 255;
         private readonly string _path;
         private readonly List<string> _items = new List<string>();
 

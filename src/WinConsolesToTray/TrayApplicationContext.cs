@@ -198,7 +198,7 @@ namespace WinConsolesToTray
 
             AppConfig old = runner.Config;
             bool startChanged = old.Command != cfg.Command || old.Arguments != cfg.Arguments || old.WorkingDirectory != cfg.WorkingDirectory
-                || old.Shell != cfg.Shell || old.Mode != cfg.Mode || old.Encoding != cfg.Encoding || old.ExtraDirectives != cfg.ExtraDirectives || old.Script != cfg.Script;
+                || old.Shell != cfg.Shell || old.Mode != cfg.Mode || old.Encoding != cfg.Encoding || old.ExtraDirectives != cfg.ExtraDirectives || old.Script != cfg.Script || old.FixedFolder != cfg.FixedFolder;
             int index = _settings.Apps.IndexOf(old);
             if (index >= 0)
             {
@@ -407,7 +407,14 @@ namespace WinConsolesToTray
         public void NewApp(IWin32Window owner, string commandOrNull)
         {
             var cfg = new AppConfig();
-            if (!string.IsNullOrEmpty(commandOrNull))
+            if (!string.IsNullOrEmpty(commandOrNull) && Directory.Exists(commandOrNull))
+            {
+                // a folder: fixed-folder console (e.g. platform-tools for adb)
+                cfg.FixedFolder = true;
+                cfg.WorkingDirectory = commandOrNull;
+                cfg.Name = Path.GetFileName(commandOrNull.TrimEnd('\\'));
+            }
+            else if (!string.IsNullOrEmpty(commandOrNull))
             {
                 cfg.Command = commandOrNull;
                 cfg.Name = Path.GetFileNameWithoutExtension(commandOrNull);

@@ -53,6 +53,7 @@ namespace WinConsolesToTray
             this.chkAutostart = new System.Windows.Forms.CheckBox();
             this.chkRestart = new System.Windows.Forms.CheckBox();
             this.chkShowIcon = new System.Windows.Forms.CheckBox();
+            this.chkFixedFolder = new System.Windows.Forms.CheckBox();
             this.tabScript = new System.Windows.Forms.TabControl();
             this.tabPageScript = new System.Windows.Forms.TabPage();
             this.lblScriptHint = new System.Windows.Forms.Label();
@@ -332,6 +333,18 @@ namespace WinConsolesToTray
             this.chkShowIcon.Text = "Own icon in the tray";
             this.chkShowIcon.UseVisualStyleBackColor = true;
             //
+            // chkFixedFolder
+            //
+            this.chkFixedFolder.AutoSize = true;
+            this.chkFixedFolder.Location = new System.Drawing.Point(400, 256);
+            this.chkFixedFolder.Name = "chkFixedFolder";
+            this.chkFixedFolder.Size = new System.Drawing.Size(140, 19);
+            this.chkFixedFolder.TabIndex = 31;
+            this.chkFixedFolder.Text = "Fixed-folder console";
+            this.toolTip.SetToolTip(this.chkFixedFolder, "An interactive cmd that stays in the working directory, e.g. ...\\Android\\Sdk\\platform-tools,\r\nso you can type \"adb devices\" without adding the folder to PATH.\r\nUp/Down offers the last 255 commands typed in that folder.\r\nAfter \"cd\" to another folder, commands are not remembered and a warning is shown.");
+            this.chkFixedFolder.UseVisualStyleBackColor = true;
+            this.chkFixedFolder.CheckedChanged += new System.EventHandler(this.chkFixedFolder_CheckedChanged);
+            //
             // tabScript
             //
             this.tabScript.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom)
@@ -500,6 +513,7 @@ namespace WinConsolesToTray
             this.Controls.Add(this.chkAutostart);
             this.Controls.Add(this.chkRestart);
             this.Controls.Add(this.chkShowIcon);
+            this.Controls.Add(this.chkFixedFolder);
             this.Controls.Add(this.tabScript);
             this.Controls.Add(this.lblScriptInfo);
             this.Controls.Add(this.chkStartNow);
@@ -550,6 +564,7 @@ namespace WinConsolesToTray
         private System.Windows.Forms.CheckBox chkAutostart;
         private System.Windows.Forms.CheckBox chkRestart;
         private System.Windows.Forms.CheckBox chkShowIcon;
+        private System.Windows.Forms.CheckBox chkFixedFolder;
         private System.Windows.Forms.TabControl tabScript;
         private System.Windows.Forms.TabPage tabPageScript;
         private System.Windows.Forms.Label lblScriptHint;

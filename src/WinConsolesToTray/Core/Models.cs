@@ -34,6 +34,12 @@ namespace WinConsolesToTray
         /// <summary>Path to .bat/.cmd/.ps1/.exe, or a command line. Empty = interactive shell.</summary>
         public string Command { get; set; } = "";
         public string Arguments { get; set; } = "";
+        /// <summary>
+        /// Fixed-folder console: an interactive cmd that stays in WorkingDirectory (e.g. Android platform-tools)
+        /// so its programs can be run without adding the folder to PATH. Command and Script are not used.
+        /// History keeps the last 255 unique commands typed in that folder.
+        /// </summary>
+        public bool FixedFolder { get; set; }
         /// <summary>A built-in cmd or PowerShell script, used when Command is empty (no external .bat file needed).</summary>
         public string Script { get; set; } = "";
         public string WorkingDirectory { get; set; } = "";

@@ -45,6 +45,9 @@ namespace WinConsolesToTray
             this.tsbSettings = new System.Windows.Forms.ToolStripButton();
             this.panelButtons = new System.Windows.Forms.FlowLayoutPanel();
             this.rtbOutput = new System.Windows.Forms.RichTextBox();
+            this.panelWarning = new System.Windows.Forms.Panel();
+            this.lblWarning = new System.Windows.Forms.Label();
+            this.btnBackToFolder = new System.Windows.Forms.Button();
             this.panelInput = new System.Windows.Forms.Panel();
             this.cboInput = new System.Windows.Forms.ComboBox();
             this.btnSend = new System.Windows.Forms.Button();
@@ -56,6 +59,7 @@ namespace WinConsolesToTray
             this.lblPid = new System.Windows.Forms.ToolStripStatusLabel();
             this.lblInfo = new System.Windows.Forms.ToolStripStatusLabel();
             this.toolStrip.SuspendLayout();
+            this.panelWarning.SuspendLayout();
             this.panelInput.SuspendLayout();
             this.statusStrip.SuspendLayout();
             this.SuspendLayout();
@@ -231,6 +235,41 @@ namespace WinConsolesToTray
             this.rtbOutput.WordWrap = false;
             this.rtbOutput.LinkClicked += new System.Windows.Forms.LinkClickedEventHandler(this.rtbOutput_LinkClicked);
             //
+            // panelWarning
+            //
+            this.panelWarning.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(255)))), ((int)(((byte)(236)))), ((int)(((byte)(170)))));
+            this.panelWarning.Controls.Add(this.lblWarning);
+            this.panelWarning.Controls.Add(this.btnBackToFolder);
+            this.panelWarning.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.panelWarning.Location = new System.Drawing.Point(0, 448);
+            this.panelWarning.Name = "panelWarning";
+            this.panelWarning.Padding = new System.Windows.Forms.Padding(6, 3, 6, 3);
+            this.panelWarning.Size = new System.Drawing.Size(900, 34);
+            this.panelWarning.TabIndex = 5;
+            this.panelWarning.Visible = false;
+            //
+            // lblWarning
+            //
+            this.lblWarning.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lblWarning.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(90)))), ((int)(((byte)(60)))), ((int)(((byte)(0)))));
+            this.lblWarning.Location = new System.Drawing.Point(6, 3);
+            this.lblWarning.Name = "lblWarning";
+            this.lblWarning.Size = new System.Drawing.Size(762, 28);
+            this.lblWarning.TabIndex = 0;
+            this.lblWarning.Text = "⚠ Not in the tool folder";
+            this.lblWarning.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            //
+            // btnBackToFolder
+            //
+            this.btnBackToFolder.Dock = System.Windows.Forms.DockStyle.Right;
+            this.btnBackToFolder.Location = new System.Drawing.Point(768, 3);
+            this.btnBackToFolder.Name = "btnBackToFolder";
+            this.btnBackToFolder.Size = new System.Drawing.Size(126, 28);
+            this.btnBackToFolder.TabIndex = 1;
+            this.btnBackToFolder.Text = "Back to folder";
+            this.btnBackToFolder.UseVisualStyleBackColor = true;
+            this.btnBackToFolder.Click += new System.EventHandler(this.btnBackToFolder_Click);
+            //
             // panelInput
             //
             this.panelInput.Controls.Add(this.cboInput);
@@ -339,6 +378,7 @@ namespace WinConsolesToTray
             this.ClientSize = new System.Drawing.Size(900, 540);
             this.Controls.Add(this.rtbOutput);
             this.Controls.Add(this.panelButtons);
+            this.Controls.Add(this.panelWarning);
             this.Controls.Add(this.panelInput);
             this.Controls.Add(this.toolStrip);
             this.Controls.Add(this.statusStrip);
@@ -351,6 +391,7 @@ namespace WinConsolesToTray
             this.VisibleChanged += new System.EventHandler(this.ConsoleForm_VisibleChanged);
             this.toolStrip.ResumeLayout(false);
             this.toolStrip.PerformLayout();
+            this.panelWarning.ResumeLayout(false);
             this.panelInput.ResumeLayout(false);
             this.statusStrip.ResumeLayout(false);
             this.statusStrip.PerformLayout();
@@ -378,6 +419,9 @@ namespace WinConsolesToTray
         private System.Windows.Forms.ToolStripButton tsbSettings;
         private System.Windows.Forms.FlowLayoutPanel panelButtons;
         private System.Windows.Forms.RichTextBox rtbOutput;
+        private System.Windows.Forms.Panel panelWarning;
+        private System.Windows.Forms.Label lblWarning;
+        private System.Windows.Forms.Button btnBackToFolder;
         private System.Windows.Forms.Panel panelInput;
         private System.Windows.Forms.ComboBox cboInput;
         private System.Windows.Forms.Button btnSend;

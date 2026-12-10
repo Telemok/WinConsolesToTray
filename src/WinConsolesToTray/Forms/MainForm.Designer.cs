@@ -421,7 +421,7 @@ namespace WinConsolesToTray
             this.lblHint.Name = "lblHint";
             this.lblHint.Size = new System.Drawing.Size(860, 18);
             this.lblHint.TabIndex = 6;
-            this.lblHint.Text = "Tip: drop .bat / .ps1 / .exe files on the list. Hold \"Start all\" / \"Stop all\" for 2 seconds. Closing this window keeps everything running.";
+            this.lblHint.Text = "Tip: drop .bat / .ps1 / .exe files or a tool folder on the list. Hold \"Start all\" / \"Stop all\" for 2 seconds. Closing this window keeps everything running.";
             //
             // MainForm
             //

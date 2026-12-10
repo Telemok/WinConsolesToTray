@@ -67,6 +67,8 @@ namespace WinConsolesToTray
             chkAutostart.Checked = _config.Autostart;
             chkRestart.Checked = _config.RestartOnCrash;
             chkShowIcon.Checked = _config.ShowTrayIcon;
+            chkFixedFolder.Checked = _config.FixedFolder;
+            UpdateFixedFolderFields();
             txtDirectives.Text = (_config.ExtraDirectives ?? "").Replace("\r\n", "\n").Replace("\n", "\r\n");
             txtScript.Text = (_config.Script ?? "").Replace("\r\n", "\n").Replace("\n", "\r\n");
             if (!string.IsNullOrWhiteSpace(_config.ExtraDirectives) && string.IsNullOrWhiteSpace(_config.Script))
@@ -90,6 +92,7 @@ namespace WinConsolesToTray
             c.Autostart = chkAutostart.Checked;
             c.RestartOnCrash = chkRestart.Checked;
             c.ShowTrayIcon = chkShowIcon.Checked;
+            c.FixedFolder = chkFixedFolder.Checked;
             c.ExtraDirectives = txtDirectives.Text.Replace("\r\n", "\n");
             c.Script = txtScript.Text.Replace("\r\n", "\n");
             return c;
@@ -107,7 +110,14 @@ namespace WinConsolesToTray
             ScriptDirectives d = ScriptDirectives.ForApp(c);
             var sb = new StringBuilder();
             string script = CommandBuilder.ResolveScriptPath(c);
-            if (CommandBuilder.IsInlineScript(c))
+            if (c.FixedFolder)
+            {
+                string folder = CommandBuilder.FixedFolderPath(c);
+                sb.Append(folder.Length == 0 ? "\u26A0 Choose the tool folder in \"Working directory\". "
+                    : !System.IO.Directory.Exists(folder) ? "\u26A0 Folder not found: " + folder + ". "
+                    : "Fixed-folder console: cmd in " + folder + " (also first in PATH for this console). Up/Down: last 255 commands typed there. ");
+            }
+            else if (CommandBuilder.IsInlineScript(c))
             {
                 sb.Append("Built-in script. ");
             }
@@ -225,6 +235,26 @@ namespace WinConsolesToTray
             FillFromClipboard(true);
         }
 
+        private void chkFixedFolder_CheckedChanged(object sender, EventArgs e)
+        {
+            UpdateFixedFolderFields();
+            UpdateInfo();
+        }
+
+        /// <summary>A fixed-folder console needs only a name, a folder and a label.</summary>
+        private void UpdateFixedFolderFields()
+        {
+            bool ff = chkFixedFolder.Checked;
+            txtCommand.Enabled = !ff;
+            btnBrowseCommand.Enabled = !ff;
+            txtArguments.Enabled = !ff;
+            cboShell.Enabled = !ff;
+            cboMode.Enabled = !ff;
+            txtScript.Enabled = !ff;
+            btnFromClipboard.Enabled = !ff;
+            lblWorkDir.Text = ff ? "Tool folder:" : "Working directory:";
+        }
+
         private void AnyField_Changed(object sender, EventArgs e)
         {
             UpdateInfo();
@@ -274,6 +304,18 @@ namespace WinConsolesToTray
         private void btnOK_Click(object sender, EventArgs e)
         {
             AppConfig c = ReadFields();
+            if (c.FixedFolder && CommandBuilder.FixedFolderPath(c).Length == 0)
+            {
+                MessageBox.Show(this, "Choose the tool folder (Working directory) for the fixed-folder console.", Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                txtWorkDir.Focus();
+                return;
+            }
+
+            if (c.FixedFolder && c.Name.Length == 0)
+            {
+                c.Name = System.IO.Path.GetFileName(CommandBuilder.FixedFolderPath(c));
+            }
+
             if (c.Name.Length == 0)
             {
                 string script = CommandBuilder.ResolveScriptPath(c);

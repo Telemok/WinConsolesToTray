@@ -30,11 +30,12 @@ Left-click an icon to open its console window. Right-click it for the menu: Paus
 - **Full console colors**: ANSI colors (16, 256 and true color, bold, inverse) in captured mode, and the real console colors in hidden-window mode
 - **Start all / Stop all** in the manager run only after you **hold the button for 2 seconds**. A clock shadow fills the button; let go early and it winds back
 - **cmd / Windows PowerShell / PowerShell 7 / direct exe**, switchable per app (Shell menu)
-- **History**: input history per app (Up/Down in the input box), output log files, and the apps that were running are started again next time
+- **History**: input history per app (Up = older, Down = newer, like cmd; Esc clears the line), output log files, and the apps that were running are started again next time
 - **Start with Windows** (registry, or a Task Scheduler task with admin rights when running as administrator, so there is no UAC prompt at logon)
 - **Restart on crash** with back-off
 - **Built-in scripts**: no `.bat` file needed. Leave *Command* empty and write the script in the **Script** tab of the app settings (cmd by default, or PowerShell when you choose it as the shell). Directives like `rem WinConsolesToTray label "WEB\n8080"` work there too
 - Interactive shells: leave *Command* and *Script* empty to get a cmd or PowerShell you can type into
+- **Fixed-folder consoles**: run tools from a folder that is not in PATH, e.g. `C:\Users\you\AppData\Local\Android\Sdk\platform-tools` for `adb`, `C:\Program Files\PuTTY\` or a Python folder. Check **Fixed-folder console** in the settings (or drop the folder on the manager list), name it e.g. `ADB`, and type `adb devices` in its console. The folder is also put first in PATH for that console only. **Up/Down** in the input box go through the last 255 unique commands, like in cmd. After `cd`, `pushd` or `D:` the console shows a yellow warning: commands typed in another folder are not remembered and history is off until you click **Back to folder**
 - Job objects: when WinConsolesToTray exits (even if it crashes), all its apps and their children are stopped, so no orphans are left behind
 - Single instance; drag & drop `.bat`/`.ps1`/`.exe` files onto the manager list
 - **Add from a copied prompt line**: copy `C:\projects\site>npx serve` (or `PS C:\projects\site> npm run dev`) from a console window, then press **Add…** (or Ctrl+V in the manager list). The folder and command are filled in automatically; the **From clipboard** button in the settings dialog does the same at any time

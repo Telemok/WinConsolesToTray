@@ -27,7 +27,38 @@ namespace WinConsolesToTray
         /// <summary>The app runs its built-in script (Command is empty, Script is not).</summary>
         public static bool IsInlineScript(AppConfig app)
         {
-            return string.IsNullOrWhiteSpace(app.Command) && !string.IsNullOrWhiteSpace(app.Script);
+            return !app.FixedFolder && string.IsNullOrWhiteSpace(app.Command) && !string.IsNullOrWhiteSpace(app.Script);
+        }
+
+        /// <summary>The folder of a fixed-folder console (environment variables expanded, no trailing backslash).</summary>
+        public static string FixedFolderPath(AppConfig app)
+        {
+            return NormalizeFolder(Environment.ExpandEnvironmentVariables((app.WorkingDirectory ?? "").Trim().Trim('"')));
+        }
+
+        public static string NormalizeFolder(string folder)
+        {
+            if (string.IsNullOrWhiteSpace(folder))
+            {
+                return "";
+            }
+
+            string f = folder.Trim();
+            try
+            {
+                f = Path.GetFullPath(f);
+            }
+            catch (Exception)
+            {
+                // keep as typed
+            }
+
+            return f.Length > 3 ? f.TrimEnd('\\') : f;
+        }
+
+        public static bool SameFolder(string a, string b)
+        {
+            return string.Equals(NormalizeFolder(a), NormalizeFolder(b), StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>Where the built-in script is written before it runs: %AppData%\WinConsolesToTray\scripts\&lt;id&gt;.cmd or .ps1</summary>
@@ -89,6 +120,11 @@ namespace WinConsolesToTray
 
         public static ShellKind EffectiveShell(AppConfig app, ScriptDirectives d)
         {
+            if (app.FixedFolder)
+            {
+                return ShellKind.Cmd;
+            }
+
             if (app.Shell != ShellKind.Auto)
             {
                 return app.Shell;
@@ -120,6 +156,11 @@ namespace WinConsolesToTray
 
         public static RunMode EffectiveMode(AppConfig app, ScriptDirectives d)
         {
+            if (app.FixedFolder)
+            {
+                return RunMode.Captured; // the prompt is read from the output to know the current folder
+            }
+
             if (app.Mode != RunMode.Auto)
             {
                 return app.Mode;
@@ -188,9 +229,13 @@ namespace WinConsolesToTray
 
             plan.ScriptPath = inline ? WriteInlineScript(app, plan.Shell) : ResolveScriptPath(app);
 
-            string command = Environment.ExpandEnvironmentVariables((app.Command ?? "").Trim());
-            string args = Environment.ExpandEnvironmentVariables((app.Arguments ?? "").Trim());
+            string command = app.FixedFolder ? "" : Environment.ExpandEnvironmentVariables((app.Command ?? "").Trim());
+            string args = app.FixedFolder ? "" : Environment.ExpandEnvironmentVariables((app.Arguments ?? "").Trim());
             bool interactive = command.Length == 0 && !inline;
+            if (app.FixedFolder)
+            {
+                plan.ScriptPath = null;
+            }
 
             var psi = new ProcessStartInfo();
             psi.UseShellExecute = false;
@@ -313,6 +358,14 @@ namespace WinConsolesToTray
             {
                 psi.CreateNoWindow = false;
                 psi.WindowStyle = ProcessWindowStyle.Hidden;
+            }
+
+            if (app.FixedFolder)
+            {
+                // the tool folder comes first in PATH for this console only (the system PATH is not changed)
+                string folder = FixedFolderPath(app);
+                string path = psi.EnvironmentVariables.ContainsKey("PATH") ? psi.EnvironmentVariables["PATH"] : "";
+                psi.EnvironmentVariables["PATH"] = folder + ";" + path;
             }
 
             psi.EnvironmentVariables["WINCONSOLESTOTRAY"] = "1";

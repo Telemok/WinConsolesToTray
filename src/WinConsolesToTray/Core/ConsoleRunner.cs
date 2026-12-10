@@ -55,6 +55,17 @@ namespace WinConsolesToTray
         private DateTime _lastScreenReadUtc;
         private string _screen;
         private Regex _customPrompt;
+        private string _currentFolder;
+        private string _pendingEcho;
+        private DateTime _pendingEchoUtc;
+
+        private static readonly Regex CmdPromptOnly = new Regex(
+            @"^(?<dir>(?:[A-Za-z]:\\|\\\\[^\\/:*?""<>|\r\n]+\\)[^<>|""*?\r\n]*)>$",
+            RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+        private static readonly Regex FolderCommand = new Regex(
+            @"^\s*(cd|chdir|pushd|popd)(\s|\\|/|\.|$)|^\s*[A-Za-z]:\s*$",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         public ConsoleRunner(AppConfig config, AppSettings settings)
         {
@@ -126,6 +137,30 @@ namespace WinConsolesToTray
         public bool IsRunning
         {
             get { return _process != null; }
+        }
+
+        /// <summary>Fixed-folder console: the folder its programs are in.</summary>
+        public string FixedFolder
+        {
+            get { return Config.FixedFolder ? CommandBuilder.FixedFolderPath(Config) : null; }
+        }
+
+        /// <summary>The folder shown by the last cmd prompt (fixed-folder consoles).</summary>
+        public string CurrentFolder
+        {
+            get { return _currentFolder ?? FixedFolder; }
+        }
+
+        /// <summary>False when a fixed-folder console was moved to another folder (cd, pushd, D:).</summary>
+        public bool IsInFixedFolder
+        {
+            get { return !Config.FixedFolder || CommandBuilder.SameFolder(CurrentFolder, FixedFolder); }
+        }
+
+        /// <summary>Whether Up/Down history may be offered now.</summary>
+        public bool HistoryAvailable
+        {
+            get { return IsInFixedFolder; }
         }
 
         public bool IsCaptured
@@ -317,6 +352,7 @@ namespace WinConsolesToTray
             _userStopped = false;
             _paused = false;
             _waitingInput = false;
+            _currentFolder = null;
             _tail = "";
             _pendingCr = false;
             _screen = null;
@@ -614,9 +650,15 @@ namespace WinConsolesToTray
                 {
                     AppendText((text ?? "") + (enter ? "\n" : ""), OutputKind.Input, false);
                     _tail = "";
+                    if (enter && _plan.Shell == ShellKind.Cmd && !string.IsNullOrEmpty(text))
+                    {
+                        // cmd repeats a command it reads from a pipe; we already showed it
+                        _pendingEcho = text;
+                        _pendingEchoUtc = DateTime.UtcNow;
+                    }
                 }
 
-                if (enter && !string.IsNullOrEmpty(text))
+                if (enter && !string.IsNullOrEmpty(text) && ShouldRemember(text))
                 {
                     History.Add(text);
                 }
@@ -627,6 +669,56 @@ namespace WinConsolesToTray
             }
 
             return ok;
+        }
+
+        /// <summary>
+        /// Fixed-folder consoles remember only commands typed in their own folder,
+        /// and not the commands that change the folder.
+        /// </summary>
+        private bool ShouldRemember(string text)
+        {
+            if (!Config.FixedFolder)
+            {
+                return true;
+            }
+
+            return IsInFixedFolder && !FolderCommand.IsMatch(text);
+        }
+
+        /// <summary>Reads the current folder from a cmd prompt like "C:\tools>".</summary>
+        private void TrackFolder(string tail)
+        {
+            if (!Config.FixedFolder || string.IsNullOrEmpty(tail))
+            {
+                return;
+            }
+
+            Match m = CmdPromptOnly.Match(tail.TrimEnd(' '));
+            if (!m.Success)
+            {
+                return;
+            }
+
+            string folder = CommandBuilder.NormalizeFolder(m.Groups["dir"].Value);
+            if (!string.Equals(folder, _currentFolder, StringComparison.OrdinalIgnoreCase))
+            {
+                bool wasInside = IsInFixedFolder;
+                _currentFolder = folder;
+                if (wasInside != IsInFixedFolder)
+                {
+                    AddInfo(IsInFixedFolder
+                        ? "\u2714 Back in " + FixedFolder + " \u2014 commands are remembered again."
+                        : "\u26A0 The folder changed to " + folder + ". Commands typed here are not remembered and history is not offered. Use \"Back to folder\" or: cd /d \"" + FixedFolder + "\"");
+                }
+
+                RaiseStateChanged();
+            }
+        }
+
+        /// <summary>Fixed-folder console: goes back to its folder.</summary>
+        public bool GoToFixedFolder()
+        {
+            return Config.FixedFolder && SendLine("cd /d \"" + FixedFolder + "\"");
         }
 
         private bool WriteStdin(string text)
@@ -920,6 +1012,15 @@ namespace WinConsolesToTray
                 return;
             }
 
+            if (kind == OutputKind.StdOut)
+            {
+                text = SkipEcho(text);
+                if (text.Length == 0)
+                {
+                    return;
+                }
+            }
+
             AnsiParser parser = kind == OutputKind.StdErr ? _stderrAnsi : _stdoutAnsi;
             List<KeyValuePair<string, TextStyle>> pieces;
             try
@@ -966,7 +1067,52 @@ namespace WinConsolesToTray
                 RaiseStateChanged();
             }
 
+            TrackFolder(_tail);
             DetectUrls(all);
+        }
+
+        /// <summary>Removes cmd's copy of the command we just sent (it may come split over several chunks).</summary>
+        private string SkipEcho(string text)
+        {
+            if (_pendingEcho == null)
+            {
+                return text;
+            }
+
+            if ((DateTime.UtcNow - _pendingEchoUtc).TotalSeconds > 3)
+            {
+                _pendingEcho = null;
+                return text;
+            }
+
+            string expected = _pendingEcho + "\r\n";
+            if (text.StartsWith(expected, StringComparison.Ordinal))
+            {
+                _pendingEcho = null;
+                return text.Substring(expected.Length);
+            }
+
+            if (expected.StartsWith(text, StringComparison.Ordinal))
+            {
+                // only a part arrived; wait for the rest
+                string rest = expected.Substring(text.Length);
+                _pendingEcho = rest.EndsWith("\r\n", StringComparison.Ordinal) && rest.Length > 2 ? rest.Substring(0, rest.Length - 2) : null;
+                if (_pendingEcho == null && rest == "\r\n")
+                {
+                    _pendingEcho = "";
+                }
+
+                return "";
+            }
+
+            if (_pendingEcho.Length == 0 && text.StartsWith("\r\n", StringComparison.Ordinal))
+            {
+                _pendingEcho = null;
+                return text.Substring(2);
+            }
+
+            _pendingEcho = null;
+            return text;
         }
 
         /// <summary>CR LF and lone CR become LF; NUL and BEL are dropped. A CR at the end waits for the next chunk.</summary>

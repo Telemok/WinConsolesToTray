@@ -147,6 +147,11 @@ namespace WinConsolesToTray
 
         private static string CommandColumn(AppConfig c)
         {
+            if (c.FixedFolder)
+            {
+                return "(folder console) " + CommandBuilder.FixedFolderPath(c);
+            }
+
             if (CommandBuilder.IsInlineScript(c))
             {
                 int lines = c.Script.Replace("\r", "").TrimEnd('\n').Split('\n').Length;
@@ -313,7 +318,7 @@ namespace WinConsolesToTray
 
             foreach (string f in files)
             {
-                if (File.Exists(f))
+                if (File.Exists(f) || Directory.Exists(f))
                 {
                     _context.NewApp(this, f);
                 }
