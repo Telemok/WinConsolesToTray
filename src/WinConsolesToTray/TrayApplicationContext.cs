@@ -256,7 +256,7 @@ namespace WinConsolesToTray
 
             foreach (AppEntry e in _entries)
             {
-                e.Icon.Visible = e.Runner.Config.ShowTrayIcon;
+                e.Icon.Visible = ShouldShowIcon(e.Runner);
             }
         }
 
@@ -428,10 +428,14 @@ namespace WinConsolesToTray
         private void UpdateIcon(AppEntry entry)
         {
             ConsoleRunner r = entry.Runner;
-            bool visible = r.Config.ShowTrayIcon;
-            if (!visible)
+            if (!ShouldShowIcon(r))
             {
-                entry.Icon.Visible = false;
+                if (entry.Icon.Visible)
+                {
+                    entry.Icon.Visible = false;
+                    UpdateManagerIconVisibility();
+                }
+
                 return;
             }
 
@@ -468,6 +472,7 @@ namespace WinConsolesToTray
             if (!entry.Icon.Visible)
             {
                 entry.Icon.Visible = true;
+                UpdateManagerIconVisibility();
             }
         }
 
@@ -495,10 +500,51 @@ namespace WinConsolesToTray
             }
         }
 
+        /// <summary>
+        /// Apps that were never started have no icon. Apps stopped by the user have one only if
+        /// "Show tray icons of stopped apps" is on. Completed and failed apps keep their icon.
+        /// </summary>
+        private bool ShouldShowIcon(ConsoleRunner r)
+        {
+            if (!r.Config.ShowTrayIcon)
+            {
+                return false;
+            }
+
+            RunnerState state = r.State;
+            if (state == RunnerState.NotStarted)
+            {
+                return false;
+            }
+
+            return state != RunnerState.Stopped || _settings.ShowStoppedIcons;
+        }
+
+        public void SetShowStoppedIcons(bool show)
+        {
+            _settings.ShowStoppedIcons = show;
+            SaveSettings();
+            foreach (AppEntry e in _entries)
+            {
+                UpdateIcon(e);
+            }
+
+            UpdateManagerIconVisibility();
+        }
+
         private void UpdateManagerIconVisibility()
         {
-            bool anyAppIcon = _entries.Exists(e => e.Runner.Config.ShowTrayIcon);
-            _managerIcon.Visible = _settings.ShowManagerIcon || !anyAppIcon;
+            if (_managerIcon == null || _exiting)
+            {
+                return;
+            }
+
+            bool anyAppIcon = _entries.Exists(e => e.Icon.Visible);
+            bool show = _settings.ShowManagerIcon || !anyAppIcon;
+            if (_managerIcon.Visible != show)
+            {
+                _managerIcon.Visible = show;
+            }
         }
 
         public void SetManagerIconVisible(bool visible)
@@ -612,7 +658,11 @@ namespace WinConsolesToTray
                 {
                     string url = u;
                     var sub = new ToolStripMenuItem(url);
-                    sub.DropDownItems.Add(Item("Open", () => ButtonActions.Open(url)));
+                    if (ButtonActions.CanOpen(url))
+                    {
+                        sub.DropDownItems.Add(Item("Open", () => ButtonActions.Open(url)));
+                    }
+
                     sub.DropDownItems.Add(Item("Copy", () => ButtonActions.CopyText(url)));
                     links.DropDownItems.Add(sub);
                 }
@@ -676,8 +726,8 @@ namespace WinConsolesToTray
             if (_entries.Count > 0)
             {
                 m.Items.Add(new ToolStripSeparator());
-                m.Items.Add(Item("Start all", StartAll));
-                m.Items.Add(Item("Stop all", StopAll));
+                m.Items.Add(Item("Start all\u2026", () => ConfirmAll(true)));
+                m.Items.Add(Item("Stop all\u2026", () => ConfirmAll(false)));
                 m.Items.Add(new ToolStripSeparator());
             }
 
@@ -706,6 +756,29 @@ namespace WinConsolesToTray
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add(Item("Exit", ExitApplication));
             e.Cancel = false;
+        }
+
+        /// <summary>Menus cannot be held down like the manager buttons, so they ask first.</summary>
+        private void ConfirmAll(bool start)
+        {
+            int count = _entries.FindAll(e => e.Runner.IsRunning != start).Count;
+            if (count == 0)
+            {
+                return;
+            }
+
+            string q = (start ? "Start " : "Stop ") + count + " app(s)?";
+            if (MessageBox.Show(q, Program.AppName, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes)
+            {
+                if (start)
+                {
+                    StartAll();
+                }
+                else
+                {
+                    StopAll();
+                }
+            }
         }
 
         public void StartAll()

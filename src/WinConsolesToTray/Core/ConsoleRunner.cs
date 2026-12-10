@@ -15,12 +15,8 @@ namespace WinConsolesToTray
     /// </summary>
     public sealed class ConsoleRunner : IDisposable
     {
-        private static readonly Regex AnsiEscape = new Regex(
-            @"\x1B\[[0-?]*[ -/]*[@-~]|\x1B\][^\x07\x1B]*(?:\x07|\x1B\\)|\x1B[@-Z\\-_]",
-            RegexOptions.Compiled);
-
         private static readonly Regex UrlRegex = new Regex(
-            @"https?://[^\s""'<>`]+",
+            @"\b(?:https?|wss?)://[^\s""'<>`]+",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         private static readonly Regex DefaultPrompt = new Regex(
@@ -30,6 +26,9 @@ namespace WinConsolesToTray
         private readonly SynchronizationContext _ui;
         private readonly List<OutputChunk> _buffer = new List<OutputChunk>();
         private readonly List<string> _urls = new List<string>();
+        private readonly AnsiParser _stdoutAnsi = new AnsiParser();
+        private readonly AnsiParser _stderrAnsi = new AnsiParser();
+        private List<OutputChunk> _screenChunks = new List<OutputChunk>();
 
         private Process _process;
         private JobObject _job;
@@ -107,6 +106,12 @@ namespace WinConsolesToTray
         public string ScreenText
         {
             get { return _screen ?? ""; }
+        }
+
+        /// <summary>Hidden-window mode: the console screen with colors.</summary>
+        public IList<OutputChunk> ScreenChunks
+        {
+            get { return _screenChunks.AsReadOnly(); }
         }
 
         /// <summary>The unfinished last line (usually a prompt).</summary>
@@ -300,6 +305,10 @@ namespace WinConsolesToTray
             _tail = "";
             _pendingCr = false;
             _screen = null;
+            _screenChunks = new List<OutputChunk>();
+            _screenKey = null;
+            _stdoutAnsi.Reset();
+            _stderrAnsi.Reset();
             _consoleWindow = IntPtr.Zero;
             _windowShown = false;
             ExitCode = null;
@@ -310,7 +319,7 @@ namespace WinConsolesToTray
             StartPlan plan;
             try
             {
-                plan = CommandBuilder.Build(Config, Directives);
+                plan = CommandBuilder.Build(Config, Directives, Settings.AskAppsForColors);
             }
             catch (Exception ex)
             {
@@ -793,6 +802,19 @@ namespace WinConsolesToTray
             return DefaultPrompt.IsMatch(tail) || tail.Length < 200;
         }
 
+        private string _screenKey;
+
+        private static string ScreenKey(List<OutputChunk> chunks)
+        {
+            var sb = new StringBuilder();
+            foreach (OutputChunk c in chunks)
+            {
+                sb.Append(c.Style.GetHashCode()).Append('\u0001').Append(c.Text).Append('\u0002');
+            }
+
+            return sb.ToString();
+        }
+
         private void ReadHiddenConsole(DateTime nowUtc)
         {
             if (_consoleWindow == IntPtr.Zero && (nowUtc - _startUtc).TotalMilliseconds > 300)
@@ -805,13 +827,22 @@ namespace WinConsolesToTray
             }
 
             string cursorLine;
-            string screen = ConsoleAccess.ReadScreen(_process.Id, 400, out cursorLine);
-            if (screen == null || screen == _screen)
+            List<OutputChunk> chunks;
+            string screen = ConsoleAccess.ReadScreen(_process.Id, 400, out cursorLine, out chunks);
+            if (screen == null)
             {
                 return;
             }
 
+            string key = ScreenKey(chunks);
+            if (key == _screenKey)
+            {
+                return;
+            }
+
+            _screenKey = key;
             _screen = screen;
+            _screenChunks = chunks;
             _tail = cursorLine ?? "";
             _lastOutputUtc = nowUtc;
             DetectUrls(screen.Length > 20000 ? screen.Substring(screen.Length - 20000) : screen);
@@ -858,60 +889,92 @@ namespace WinConsolesToTray
 
         private void AppendText(string text, OutputKind kind, bool fromProcess)
         {
-            if (fromProcess)
+            if (!fromProcess)
             {
-                text = AnsiEscape.Replace(text, "");
-                var sb = new StringBuilder(text.Length);
-                foreach (char ch in text)
-                {
-                    if (_pendingCr)
-                    {
-                        _pendingCr = false;
-                        sb.Append('\n');
-                        if (ch == '\n')
-                        {
-                            continue;
-                        }
-                    }
-
-                    if (ch == '\r')
-                    {
-                        _pendingCr = true;
-                        continue;
-                    }
-
-                    if (ch == '\0' || ch == '\a')
-                    {
-                        continue;
-                    }
-
-                    sb.Append(ch);
-                }
-
-                text = sb.ToString();
-                if (text.Length == 0)
-                {
-                    return;
-                }
-
-                int nl = text.LastIndexOf('\n');
-                _tail = nl >= 0 ? text.Substring(nl + 1) : _tail + text;
-                if (_tail.Length > 1000)
-                {
-                    _tail = _tail.Substring(_tail.Length - 1000);
-                }
-
-                _lastOutputUtc = DateTime.UtcNow;
-                if (_waitingInput)
-                {
-                    _waitingInput = false;
-                    RaiseStateChanged();
-                }
-
-                DetectUrls(text);
+                AddChunk(text, kind, new TextStyle());
+                return;
             }
 
-            AddChunk(text, kind);
+            AnsiParser parser = kind == OutputKind.StdErr ? _stderrAnsi : _stdoutAnsi;
+            List<KeyValuePair<string, TextStyle>> pieces;
+            try
+            {
+                pieces = parser.Parse(text);
+            }
+            catch (Exception)
+            {
+                // never lose output because of a color problem: show it uncolored
+                parser.Reset();
+                pieces = new List<KeyValuePair<string, TextStyle>> { new KeyValuePair<string, TextStyle>(text, new TextStyle()) };
+            }
+
+            var plain = new StringBuilder();
+            foreach (KeyValuePair<string, TextStyle> piece in pieces)
+            {
+                string clean = CleanControlChars(piece.Key);
+                if (clean.Length == 0)
+                {
+                    continue;
+                }
+
+                plain.Append(clean);
+                AddChunk(clean, kind, piece.Value);
+            }
+
+            string all = plain.ToString();
+            if (all.Length == 0)
+            {
+                return;
+            }
+
+            int nl = all.LastIndexOf('\n');
+            _tail = nl >= 0 ? all.Substring(nl + 1) : _tail + all;
+            if (_tail.Length > 1000)
+            {
+                _tail = _tail.Substring(_tail.Length - 1000);
+            }
+
+            _lastOutputUtc = DateTime.UtcNow;
+            if (_waitingInput)
+            {
+                _waitingInput = false;
+                RaiseStateChanged();
+            }
+
+            DetectUrls(all);
+        }
+
+        /// <summary>CR LF and lone CR become LF; NUL and BEL are dropped. A CR at the end waits for the next chunk.</summary>
+        private string CleanControlChars(string text)
+        {
+            var sb = new StringBuilder(text.Length);
+            foreach (char ch in text)
+            {
+                if (_pendingCr)
+                {
+                    _pendingCr = false;
+                    sb.Append('\n');
+                    if (ch == '\n')
+                    {
+                        continue;
+                    }
+                }
+
+                if (ch == '\r')
+                {
+                    _pendingCr = true;
+                    continue;
+                }
+
+                if (ch == '\0' || ch == '\a')
+                {
+                    continue;
+                }
+
+                sb.Append(ch);
+            }
+
+            return sb.ToString();
         }
 
         private void FlushPendingCr()
@@ -919,14 +982,14 @@ namespace WinConsolesToTray
             if (_pendingCr)
             {
                 _pendingCr = false;
-                AddChunk("\n", OutputKind.StdOut);
+                AddChunk("\n", OutputKind.StdOut, new TextStyle());
             }
         }
 
         private void AddInfo(string text)
         {
             string prefix = _bufferChars > 0 && !EndsWithNewline() ? "\n" : "";
-            AddChunk(prefix + text + "\n", OutputKind.Info);
+            AddChunk(prefix + text + "\n", OutputKind.Info, new TextStyle());
         }
 
         private bool EndsWithNewline()
@@ -940,16 +1003,16 @@ namespace WinConsolesToTray
             return last.Length == 0 || last[last.Length - 1] == '\n';
         }
 
-        private void AddChunk(string text, OutputKind kind)
+        private void AddChunk(string text, OutputKind kind, TextStyle style)
         {
             OutputChunk last = _buffer.Count > 0 ? _buffer[_buffer.Count - 1] : null;
-            if (last != null && last.Kind == kind && last.Text.Length < 8192)
+            if (last != null && last.Kind == kind && last.Style.Equals(style) && last.Text.Length < 8192)
             {
                 last.Text += text;
             }
             else
             {
-                _buffer.Add(new OutputChunk(text, kind));
+                _buffer.Add(new OutputChunk(text, kind, style));
             }
 
             _bufferChars += text.Length;
@@ -963,7 +1026,7 @@ namespace WinConsolesToTray
             EventHandler<OutputChunk> h = OutputReceived;
             if (h != null)
             {
-                h(this, new OutputChunk(text, kind));
+                h(this, new OutputChunk(text, kind, style));
             }
         }
 

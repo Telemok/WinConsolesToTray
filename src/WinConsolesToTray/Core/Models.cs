@@ -65,6 +65,13 @@ namespace WinConsolesToTray
         public bool NotifyOnInput { get; set; } = true;
         public bool NotifyOnCrash { get; set; } = true;
         public bool WriteLogFiles { get; set; } = true;
+        /// <summary>Show tray icons of apps stopped by the user. Apps that were never started have no icon.</summary>
+        public bool ShowStoppedIcons { get; set; }
+        /// <summary>
+        /// Opt-in: set FORCE_COLOR and similar variables so that apps keep their colors when the output is captured.
+        /// Off by default because some apps behave differently with them.
+        /// </summary>
+        public bool AskAppsForColors { get; set; }
         /// <summary>No output for this long + an unfinished last line = "waiting for input".</summary>
         public int StdinIdleMs { get; set; } = 700;
         /// <summary>How many characters of output each console keeps in memory.</summary>
@@ -95,12 +102,20 @@ namespace WinConsolesToTray
     public sealed class OutputChunk
     {
         public OutputChunk(string text, OutputKind kind)
+            : this(text, kind, new TextStyle())
+        {
+        }
+
+        public OutputChunk(string text, OutputKind kind, TextStyle style)
         {
             Text = text;
             Kind = kind;
+            Style = style;
         }
 
         public string Text { get; set; }
         public OutputKind Kind { get; }
+        /// <summary>Colors from ANSI escape sequences or console attributes.</summary>
+        public TextStyle Style { get; }
     }
 }

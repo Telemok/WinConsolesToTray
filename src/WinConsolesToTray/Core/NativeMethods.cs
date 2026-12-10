@@ -207,6 +207,9 @@ namespace WinConsolesToTray
         [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode, EntryPoint = "ReadConsoleOutputCharacterW")]
         internal static extern bool ReadConsoleOutputCharacter(IntPtr consoleOutput, [Out] char[] buffer, uint length, COORD readCoord, out uint numberRead);
 
+        [DllImport("kernel32.dll", SetLastError = true)]
+        internal static extern bool ReadConsoleOutputAttribute(IntPtr consoleOutput, [Out] ushort[] attributes, uint length, COORD readCoord, out uint numberRead);
+
         [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode, EntryPoint = "WriteConsoleInputW")]
         internal static extern bool WriteConsoleInput(IntPtr consoleInput, INPUT_RECORD[] buffer, uint length, out uint written);
 

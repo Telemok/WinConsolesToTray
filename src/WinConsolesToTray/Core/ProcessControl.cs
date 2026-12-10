@@ -304,11 +304,13 @@ namespace WinConsolesToTray
             }
         }
 
-        /// <summary>Reads the last lines of the console screen buffer up to the cursor.</summary>
+        /// <summary>Reads the last lines of the console screen buffer up to the cursor, with colors.</summary>
         /// <param name="cursorLine">Text on the cursor line left of the cursor (an unanswered prompt).</param>
-        public static string ReadScreen(int pid, int maxLines, out string cursorLine)
+        /// <param name="chunks">The same text split into pieces of one color.</param>
+        public static string ReadScreen(int pid, int maxLines, out string cursorLine, out List<OutputChunk> chunks)
         {
             cursorLine = "";
+            chunks = new List<OutputChunk>();
             if (!Attach(pid))
             {
                 return null;
@@ -335,6 +337,7 @@ namespace WinConsolesToTray
                 int cursorY = info.dwCursorPosition.Y;
                 int top = Math.Max(0, cursorY - maxLines + 1);
                 var chars = new char[width];
+                var attrs = new ushort[width];
                 var sb = new StringBuilder();
                 for (int y = top; y <= cursorY; y++)
                 {
@@ -345,16 +348,31 @@ namespace WinConsolesToTray
                     }
 
                     string line = new string(chars, 0, (int)read);
+                    uint readAttrs;
+                    if (!NativeMethods.ReadConsoleOutputAttribute(h, attrs, (uint)width, new NativeMethods.COORD(0, (short)y), out readAttrs))
+                    {
+                        readAttrs = 0;
+                    }
+
                     if (y == cursorY)
                     {
                         int x = Math.Min(Math.Max(0, (int)info.dwCursorPosition.X), line.Length);
                         cursorLine = line.Substring(0, x);
                     }
 
-                    sb.Append(line.TrimEnd());
+                    // keep colored trailing spaces (backgrounds), drop plain ones
+                    int len = line.Length;
+                    while (len > 0 && line[len - 1] == ' ' && (len - 1 >= readAttrs || ((attrs[len - 1] >> 4) & 0x0F) == 0))
+                    {
+                        len--;
+                    }
+
+                    AddLineChunks(chunks, line, attrs, (int)readAttrs, len);
+                    sb.Append(line, 0, len);
                     if (y < cursorY)
                     {
                         sb.Append('\n');
+                        AddChunk(chunks, "\n", new TextStyle());
                     }
                 }
 
@@ -368,6 +386,36 @@ namespace WinConsolesToTray
                 }
 
                 NativeMethods.FreeConsole();
+            }
+        }
+
+        private static void AddLineChunks(List<OutputChunk> chunks, string line, ushort[] attrs, int attrCount, int length)
+        {
+            int start = 0;
+            while (start < length)
+            {
+                ushort a = start < attrCount ? attrs[start] : (ushort)7;
+                int end = start + 1;
+                while (end < length && (end < attrCount ? attrs[end] : (ushort)7) == a)
+                {
+                    end++;
+                }
+
+                AddChunk(chunks, line.Substring(start, end - start), AnsiPalette.FromConsoleAttribute(a));
+                start = end;
+            }
+        }
+
+        private static void AddChunk(List<OutputChunk> chunks, string text, TextStyle style)
+        {
+            OutputChunk last = chunks.Count > 0 ? chunks[chunks.Count - 1] : null;
+            if (last != null && last.Style.Equals(style))
+            {
+                last.Text += text;
+            }
+            else
+            {
+                chunks.Add(new OutputChunk(text, OutputKind.StdOut, style));
             }
         }
 

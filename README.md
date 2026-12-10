@@ -1,5 +1,9 @@
 # WinConsolesToTray
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+Free for home and commercial use.
+
 Run many console apps (`.bat`, `.cmd`, `.ps1`, `.exe`) **without** a taskbar button for each one.
 Each app gets **its own tray icon** with live status:
 
@@ -8,6 +12,8 @@ Each app gets **its own tray icon** with live status:
 | **Text** (pixel font) | Your label, e.g. `WEB` / `8080` (2 lines × 4 characters fit in 16×16 px) |
 | **Background** | CPU load of the app and all its child processes: dark = idle, green → amber → red = busy |
 | **Bottom bar** | 🟩 running · 🟨 paused · 🟦 cyan = **waiting for input** (frame blinks) · ⬜ grey = completed · 🟥 red = failed · 🟧 restart pending |
+
+Apps that were never started have no icon. Apps you stopped have no icon unless you turn on **Show tray icons of stopped apps** in the manager. Completed and failed apps keep their icon so you can see what happened.
 
 Left-click an icon to open its console window. Right-click it for the menu: Pause/Resume, Stop, Restart, Ctrl+C, custom buttons, links found in the output, shell (cmd/PowerShell/pwsh), settings, and more.
 
@@ -20,7 +26,9 @@ Left-click an icon to open its console window. Right-click it for the menu: Paus
 - **Detects when the app asks for input** (prompt without a newline and no output for 0.7 s), with a notification
 - **CPU load** of the app tree, shown as the icon background, in the tooltip and in the manager
 - **Custom buttons and text boxes** (open a URL, copy text, run a command, send text to the app)
-- **Links found in the output** (`http://localhost:8080`, `0.0.0.0` is turned into `localhost`) get Open/Copy actions automatically
+- **Links found in the output** (`http://`, `https://`, `ws://`, `wss://`; `0.0.0.0` is turned into `localhost`) get Open/Copy actions automatically (`ws://` links are copied, since Windows cannot open them)
+- **Full console colors**: ANSI colors (16, 256 and true color, bold, inverse) in captured mode, and the real console colors in hidden-window mode
+- **Start all / Stop all** in the manager run only after you **hold the button for 2 seconds**. A clock shadow fills the button; let go early and it winds back
 - **cmd / Windows PowerShell / PowerShell 7 / direct exe**, switchable per app (Shell menu)
 - **History**: input history per app (Up/Down in the input box), output log files, and the apps that were running are started again next time
 - **Start with Windows** (registry, or a Task Scheduler task with admin rights when running as administrator, so there is no UAC prompt at logon)
@@ -75,6 +83,11 @@ The same lines (without the `rem WinConsolesToTray` prefix) can go into the **Ex
 | `prompt` | `prompt "Password:\s*$"` | Your own regex for "waiting for input" |
 | `restart` | `restart on-crash` | Restart automatically when the exit code is not 0 |
 
+## Colors
+
+- **Captured mode** shows ANSI escape colors (16 and 256 colors; true color too). Many tools turn colors off when their output is redirected. If you want their colors, turn on **Ask apps for colored output** in the manager: WinConsolesToTray then sets `FORCE_COLOR=1`, `CLICOLOR_FORCE=1`, `PY_COLORS=1` and `DOTNET_SYSTEM_CONSOLE_ALLOW_ANSI_COLOR_REDIRECTION=1` for apps started afterwards. It is **off by default**, because a few apps behave differently with these variables. Old-style programs that color text with the console API (not ANSI) show colors only in hidden-window mode.
+- **Hidden-window mode** reads the colors straight from the console screen.
+
 ## Run modes
 
 - **Captured** (default): stdin/stdout/stderr go through WinConsolesToTray. You get the full colored log (errors in red), log files, link detection and reliable prompt detection. cmd scripts are run with `chcp 65001` so Unicode works.
@@ -91,10 +104,16 @@ On Windows 11, if hidden windows still show up in Windows Terminal, set *Setting
 - Exiting WinConsolesToTray stops all its apps. Closing a console window only hides it.
 - Some tools write to a pipe in big blocks (buffering). Python is started with `PYTHONUNBUFFERED=1`. For other tools, use their own "unbuffered" option or the hidden-window mode.
 
+## License and support
+
+WinConsolesToTray is released under the [MIT License](LICENSE). You can use it for free at home and at work, including commercially.
+
+If it saves you time, you can support development; see the **Sponsor** button on the GitHub page.
+
 ## Examples
 
 The `examples` folder has scripts to try (they are copied next to the exe on build):
-`web-8080.bat` (label, buttons, links), `ask-input.bat` (waiting-for-input), `cpu-busy.ps1` (CPU color), `menu-timeout.bat` (hidden-window mode), `fails.bat` (failed state).
+`web-8080.bat` (label, buttons, links), `ask-input.bat` (waiting-for-input), `cpu-busy.ps1` (CPU color), `menu-timeout.bat` (hidden-window mode), `fails.bat` (failed state), `colors.bat` (ANSI colors, ws:// link).
 
 ## Project layout
 
@@ -108,6 +127,8 @@ src/WinConsolesToTray/
   Core/ProcessControl.cs      job objects, process tree, hidden console access
   Core/StartupManager.cs      start with Windows, restart as admin, single instance
   Core/Storage.cs             settings.json, input history
+  Core/AnsiParser.cs          ANSI colors, console palette
   Rendering/                  tray icon drawing, 3x5 pixel font (Latin + Cyrillic)
-  Forms/                      MainForm (manager), ConsoleForm, AppEditForm (designer files)
+  Forms/                      MainForm (manager), ConsoleForm, AppEditForm (designer files),
+                              HoldToolStripButton (hold-to-activate toolbar button)
 ```

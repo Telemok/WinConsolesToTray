@@ -43,8 +43,8 @@ namespace WinConsolesToTray
             this.tsbUp = new System.Windows.Forms.ToolStripButton();
             this.tsbDown = new System.Windows.Forms.ToolStripButton();
             this.toolStripSeparator3 = new System.Windows.Forms.ToolStripSeparator();
-            this.tsbStartAll = new System.Windows.Forms.ToolStripButton();
-            this.tsbStopAll = new System.Windows.Forms.ToolStripButton();
+            this.tsbStartAll = new WinConsolesToTray.HoldToolStripButton();
+            this.tsbStopAll = new WinConsolesToTray.HoldToolStripButton();
             this.listApps = new System.Windows.Forms.ListView();
             this.colName = new System.Windows.Forms.ColumnHeader();
             this.colLabel = new System.Windows.Forms.ColumnHeader();
@@ -59,6 +59,8 @@ namespace WinConsolesToTray
             this.chkRestore = new System.Windows.Forms.CheckBox();
             this.chkManagerIcon = new System.Windows.Forms.CheckBox();
             this.chkNotify = new System.Windows.Forms.CheckBox();
+            this.chkStoppedIcons = new System.Windows.Forms.CheckBox();
+            this.chkColors = new System.Windows.Forms.CheckBox();
             this.lnkFolder = new System.Windows.Forms.LinkLabel();
             this.lnkAdmin = new System.Windows.Forms.LinkLabel();
             this.lblHint = new System.Windows.Forms.Label();
@@ -192,17 +194,21 @@ namespace WinConsolesToTray
             //
             this.tsbStartAll.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
             this.tsbStartAll.Name = "tsbStartAll";
+            this.tsbStartAll.ProgressColor = System.Drawing.Color.FromArgb(((int)(((byte)(130)))), ((int)(((byte)(20)))), ((int)(((byte)(170)))), ((int)(((byte)(70)))));
             this.tsbStartAll.Size = new System.Drawing.Size(53, 22);
             this.tsbStartAll.Text = "Start all";
-            this.tsbStartAll.Click += new System.EventHandler(this.tsbStartAll_Click);
+            this.tsbStartAll.ToolTipText = "Hold for 2 seconds to start all apps";
+            this.tsbStartAll.HoldCompleted += new System.EventHandler(this.tsbStartAll_HoldCompleted);
             //
             // tsbStopAll
             //
             this.tsbStopAll.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
             this.tsbStopAll.Name = "tsbStopAll";
+            this.tsbStopAll.ProgressColor = System.Drawing.Color.FromArgb(((int)(((byte)(130)))), ((int)(((byte)(210)))), ((int)(((byte)(40)))), ((int)(((byte)(40)))));
             this.tsbStopAll.Size = new System.Drawing.Size(52, 22);
             this.tsbStopAll.Text = "Stop all";
-            this.tsbStopAll.Click += new System.EventHandler(this.tsbStopAll_Click);
+            this.tsbStopAll.ToolTipText = "Hold for 2 seconds to stop all apps";
+            this.tsbStopAll.HoldCompleted += new System.EventHandler(this.tsbStopAll_HoldCompleted);
             //
             // listApps
             //
@@ -281,13 +287,15 @@ namespace WinConsolesToTray
             this.panelBottom.Controls.Add(this.chkRestore);
             this.panelBottom.Controls.Add(this.chkManagerIcon);
             this.panelBottom.Controls.Add(this.chkNotify);
+            this.panelBottom.Controls.Add(this.chkStoppedIcons);
+            this.panelBottom.Controls.Add(this.chkColors);
             this.panelBottom.Controls.Add(this.lnkFolder);
             this.panelBottom.Controls.Add(this.lnkAdmin);
             this.panelBottom.Controls.Add(this.lblHint);
             this.panelBottom.Dock = System.Windows.Forms.DockStyle.Bottom;
             this.panelBottom.Location = new System.Drawing.Point(0, 377);
             this.panelBottom.Name = "panelBottom";
-            this.panelBottom.Size = new System.Drawing.Size(884, 84);
+            this.panelBottom.Size = new System.Drawing.Size(884, 108);
             this.panelBottom.TabIndex = 2;
             //
             // chkAutorun
@@ -334,6 +342,28 @@ namespace WinConsolesToTray
             this.chkNotify.UseVisualStyleBackColor = true;
             this.chkNotify.Click += new System.EventHandler(this.chkNotify_Click);
             //
+            // chkStoppedIcons
+            //
+            this.chkStoppedIcons.AutoSize = true;
+            this.chkStoppedIcons.Location = new System.Drawing.Point(12, 56);
+            this.chkStoppedIcons.Name = "chkStoppedIcons";
+            this.chkStoppedIcons.Size = new System.Drawing.Size(218, 19);
+            this.chkStoppedIcons.TabIndex = 7;
+            this.chkStoppedIcons.Text = "Show tray icons of stopped apps";
+            this.chkStoppedIcons.UseVisualStyleBackColor = true;
+            this.chkStoppedIcons.Click += new System.EventHandler(this.chkStoppedIcons_Click);
+            //
+            // chkColors
+            //
+            this.chkColors.AutoSize = true;
+            this.chkColors.Location = new System.Drawing.Point(330, 56);
+            this.chkColors.Name = "chkColors";
+            this.chkColors.Size = new System.Drawing.Size(330, 19);
+            this.chkColors.TabIndex = 8;
+            this.chkColors.Text = "Ask apps for colored output (FORCE_COLOR, next start)";
+            this.chkColors.UseVisualStyleBackColor = true;
+            this.chkColors.Click += new System.EventHandler(this.chkColors_Click);
+            //
             // lnkFolder
             //
             this.lnkFolder.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
@@ -363,17 +393,17 @@ namespace WinConsolesToTray
             this.lblHint.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
             | System.Windows.Forms.AnchorStyles.Right)));
             this.lblHint.ForeColor = System.Drawing.SystemColors.GrayText;
-            this.lblHint.Location = new System.Drawing.Point(12, 58);
+            this.lblHint.Location = new System.Drawing.Point(12, 82);
             this.lblHint.Name = "lblHint";
             this.lblHint.Size = new System.Drawing.Size(860, 18);
             this.lblHint.TabIndex = 6;
-            this.lblHint.Text = "Tip: drop .bat / .ps1 / .exe files on the list. Closing this window keeps everything running in the tray.";
+            this.lblHint.Text = "Tip: drop .bat / .ps1 / .exe files on the list. Hold \"Start all\" / \"Stop all\" for 2 seconds. Closing this window keeps everything running.";
             //
             // MainForm
             //
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(884, 461);
+            this.ClientSize = new System.Drawing.Size(884, 485);
             this.Controls.Add(this.listApps);
             this.Controls.Add(this.panelBottom);
             this.Controls.Add(this.toolStrip);
@@ -408,8 +438,8 @@ namespace WinConsolesToTray
         private System.Windows.Forms.ToolStripButton tsbUp;
         private System.Windows.Forms.ToolStripButton tsbDown;
         private System.Windows.Forms.ToolStripSeparator toolStripSeparator3;
-        private System.Windows.Forms.ToolStripButton tsbStartAll;
-        private System.Windows.Forms.ToolStripButton tsbStopAll;
+        private WinConsolesToTray.HoldToolStripButton tsbStartAll;
+        private WinConsolesToTray.HoldToolStripButton tsbStopAll;
         private System.Windows.Forms.ListView listApps;
         private System.Windows.Forms.ColumnHeader colName;
         private System.Windows.Forms.ColumnHeader colLabel;
@@ -424,6 +454,8 @@ namespace WinConsolesToTray
         private System.Windows.Forms.CheckBox chkRestore;
         private System.Windows.Forms.CheckBox chkManagerIcon;
         private System.Windows.Forms.CheckBox chkNotify;
+        private System.Windows.Forms.CheckBox chkStoppedIcons;
+        private System.Windows.Forms.CheckBox chkColors;
         private System.Windows.Forms.LinkLabel lnkFolder;
         private System.Windows.Forms.LinkLabel lnkAdmin;
         private System.Windows.Forms.Label lblHint;

@@ -131,7 +131,8 @@ namespace WinConsolesToTray
             }
         }
 
-        public static StartPlan Build(AppConfig app, ScriptDirectives d)
+        /// <param name="forceColors">Ask apps to keep colors although the output is redirected (FORCE_COLOR etc.).</param>
+        public static StartPlan Build(AppConfig app, ScriptDirectives d, bool forceColors = false)
         {
             var plan = new StartPlan();
             plan.Shell = EffectiveShell(app, d);
@@ -254,6 +255,15 @@ namespace WinConsolesToTray
                 psi.StandardOutputEncoding = plan.Encoding;
                 psi.StandardErrorEncoding = plan.Encoding;
                 psi.EnvironmentVariables["PYTHONUNBUFFERED"] = "1";
+                if (forceColors)
+                {
+                    // Node (chalk, kleur...), Rust/Go CLIs, pytest, .NET console apps
+                    SetIfMissing(psi, "FORCE_COLOR", "1");
+                    SetIfMissing(psi, "CLICOLOR_FORCE", "1");
+                    SetIfMissing(psi, "PY_COLORS", "1");
+                    SetIfMissing(psi, "DOTNET_SYSTEM_CONSOLE_ALLOW_ANSI_COLOR_REDIRECTION", "1");
+                }
+
                 if (utf8)
                 {
                     psi.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8";
@@ -269,6 +279,22 @@ namespace WinConsolesToTray
             psi.EnvironmentVariables["WINCONSOLESTOTRAY_APP"] = app.Name ?? "";
             plan.StartInfo = psi;
             return plan;
+        }
+
+        /// <summary>Never throws: a color hint must not stop an app from starting.</summary>
+        private static void SetIfMissing(ProcessStartInfo psi, string name, string value)
+        {
+            try
+            {
+                if (!psi.EnvironmentVariables.ContainsKey(name) && Environment.GetEnvironmentVariable("NO_COLOR") == null)
+                {
+                    psi.EnvironmentVariables[name] = value;
+                }
+            }
+            catch (Exception)
+            {
+                // ignore
+            }
         }
 
         private static string ResolveWorkingDirectory(AppConfig app, string script)

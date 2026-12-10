@@ -83,7 +83,7 @@ namespace WinConsolesToTray
                 return;
             }
 
-            AppendColored(chunk.Text, ColorOf(chunk.Kind));
+            AppendChunk(chunk);
             ScrollIfNeeded();
         }
 
@@ -110,11 +110,25 @@ namespace WinConsolesToTray
             }
         }
 
+        private void AppendChunk(OutputChunk chunk)
+        {
+            Color fore;
+            Color back;
+            AnsiPalette.Colors(chunk.Style, ColorOf(chunk.Kind), rtbOutput.BackColor, out fore, out back);
+            AppendColored(chunk.Text, fore, back);
+        }
+
         private void AppendColored(string text, Color color)
+        {
+            AppendColored(text, color, rtbOutput.BackColor);
+        }
+
+        private void AppendColored(string text, Color color, Color back)
         {
             rtbOutput.SelectionStart = rtbOutput.TextLength;
             rtbOutput.SelectionLength = 0;
             rtbOutput.SelectionColor = color;
+            rtbOutput.SelectionBackColor = back;
             rtbOutput.AppendText(text);
         }
 
@@ -138,13 +152,16 @@ namespace WinConsolesToTray
                 {
                     foreach (OutputChunk c in _runner.Buffer)
                     {
-                        AppendColored(c.Text, ColorOf(c.Kind));
+                        AppendChunk(c);
                     }
                 }
 
                 if (!_runner.IsCaptured && _runner.IsRunning)
                 {
-                    AppendColored(_runner.ScreenText, StdOutColor);
+                    foreach (OutputChunk c in _runner.ScreenChunks)
+                    {
+                        AppendChunk(c);
+                    }
                 }
             }
             finally
@@ -278,10 +295,26 @@ namespace WinConsolesToTray
             foreach (string u in _runner.DetectedUrls)
             {
                 string url = u;
+                bool openable = ButtonActions.CanOpen(url);
                 var link = new LinkLabel { Text = url, AutoSize = true, Margin = new Padding(6, 9, 6, 3) };
-                link.LinkClicked += (s, e) => ButtonActions.Open(url);
+                link.LinkClicked += (s, e) =>
+                {
+                    if (openable)
+                    {
+                        ButtonActions.Open(url);
+                    }
+                    else
+                    {
+                        ButtonActions.CopyText(url);
+                        lblInfo.Text = "Copied: " + url;
+                    }
+                };
                 var menu = new ContextMenuStrip();
-                menu.Items.Add("Open", null, (s, e) => ButtonActions.Open(url));
+                if (openable)
+                {
+                    menu.Items.Add("Open", null, (s, e) => ButtonActions.Open(url));
+                }
+
                 menu.Items.Add("Copy", null, (s, e) => ButtonActions.CopyText(url));
                 link.ContextMenuStrip = menu;
                 panelButtons.Controls.Add(link);

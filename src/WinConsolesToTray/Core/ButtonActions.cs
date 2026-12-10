@@ -45,8 +45,21 @@ namespace WinConsolesToTray
             }
         }
 
+        /// <summary>ws:// and wss:// cannot be opened by Windows; they are copied instead.</summary>
+        public static bool CanOpen(string target)
+        {
+            string t = (target ?? "").TrimStart().ToLowerInvariant();
+            return !(t.StartsWith("ws://", StringComparison.Ordinal) || t.StartsWith("wss://", StringComparison.Ordinal));
+        }
+
         public static void Open(string target)
         {
+            if (!CanOpen(target))
+            {
+                CopyText(target);
+                return;
+            }
+
             Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
         }
 

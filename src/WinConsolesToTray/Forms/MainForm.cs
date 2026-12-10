@@ -57,6 +57,8 @@ namespace WinConsolesToTray
             chkRestore.Checked = _context.Settings.RestoreRunningApps;
             chkManagerIcon.Checked = _context.Settings.ShowManagerIcon;
             chkNotify.Checked = _context.Settings.NotifyOnInput && _context.Settings.NotifyOnCrash;
+            chkStoppedIcons.Checked = _context.Settings.ShowStoppedIcons;
+            chkColors.Checked = _context.Settings.AskAppsForColors;
         }
 
         /// <summary>Updates rows in place (called by the tray timer twice per second).</summary>
@@ -345,12 +347,12 @@ namespace WinConsolesToTray
             SelectRunner(r);
         }
 
-        private void tsbStartAll_Click(object sender, EventArgs e)
+        private void tsbStartAll_HoldCompleted(object sender, EventArgs e)
         {
             _context.StartAll();
         }
 
-        private void tsbStopAll_Click(object sender, EventArgs e)
+        private void tsbStopAll_HoldCompleted(object sender, EventArgs e)
         {
             _context.StopAll();
         }
@@ -376,6 +378,17 @@ namespace WinConsolesToTray
         {
             _context.Settings.NotifyOnInput = chkNotify.Checked;
             _context.Settings.NotifyOnCrash = chkNotify.Checked;
+            _context.SaveSettings();
+        }
+
+        private void chkStoppedIcons_Click(object sender, EventArgs e)
+        {
+            _context.SetShowStoppedIcons(chkStoppedIcons.Checked);
+        }
+
+        private void chkColors_Click(object sender, EventArgs e)
+        {
+            _context.Settings.AskAppsForColors = chkColors.Checked;
             _context.SaveSettings();
         }
 
