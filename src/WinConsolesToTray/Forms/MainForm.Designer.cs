@@ -76,6 +76,8 @@ namespace WinConsolesToTray
             this.chkColors = new System.Windows.Forms.CheckBox();
             this.chkKeepOutput = new System.Windows.Forms.CheckBox();
             this.lnkFolder = new System.Windows.Forms.LinkLabel();
+            this.lnkExeFolder = new System.Windows.Forms.LinkLabel();
+            this.lnkTempFolder = new System.Windows.Forms.LinkLabel();
             this.lnkAdmin = new System.Windows.Forms.LinkLabel();
             this.tabPageExplorer = new System.Windows.Forms.TabPage();
             this.lblExplorerInfo = new System.Windows.Forms.Label();
@@ -122,6 +124,7 @@ namespace WinConsolesToTray
             this.tabMain.Location = new System.Drawing.Point(0, 0);
             this.tabMain.Name = "tabMain";
             this.tabMain.SelectedIndex = 0;
+            this.tabMain.SelectedIndexChanged += new System.EventHandler(this.tabMain_SelectedIndexChanged);
             this.tabMain.Size = new System.Drawing.Size(884, 475);
             this.tabMain.TabIndex = 0;
             //
@@ -378,6 +381,8 @@ namespace WinConsolesToTray
             this.tabPageSettings.Controls.Add(this.grpTray);
             this.tabPageSettings.Controls.Add(this.grpConsoles);
             this.tabPageSettings.Controls.Add(this.lnkFolder);
+            this.tabPageSettings.Controls.Add(this.lnkExeFolder);
+            this.tabPageSettings.Controls.Add(this.lnkTempFolder);
             this.tabPageSettings.Controls.Add(this.lnkAdmin);
             this.tabPageSettings.Location = new System.Drawing.Point(4, 24);
             this.tabPageSettings.Name = "tabPageSettings";
@@ -521,10 +526,32 @@ namespace WinConsolesToTray
             this.lnkFolder.Text = "Open settings folder (settings.json, logs, history)";
             this.lnkFolder.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lnkFolder_LinkClicked);
             //
+            // lnkExeFolder
+            //
+            this.lnkExeFolder.AutoSize = true;
+            this.lnkExeFolder.Location = new System.Drawing.Point(16, 358);
+            this.lnkExeFolder.Name = "lnkExeFolder";
+            this.lnkExeFolder.Size = new System.Drawing.Size(200, 15);
+            this.lnkExeFolder.TabIndex = 5;
+            this.lnkExeFolder.TabStop = true;
+            this.lnkExeFolder.Text = "Open the folder of WinConsolesToTray.exe";
+            this.lnkExeFolder.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lnkExeFolder_LinkClicked);
+            //
+            // lnkTempFolder
+            //
+            this.lnkTempFolder.AutoSize = true;
+            this.lnkTempFolder.Location = new System.Drawing.Point(16, 382);
+            this.lnkTempFolder.Name = "lnkTempFolder";
+            this.lnkTempFolder.Size = new System.Drawing.Size(200, 15);
+            this.lnkTempFolder.TabIndex = 6;
+            this.lnkTempFolder.TabStop = true;
+            this.lnkTempFolder.Text = "Open temp folder";
+            this.lnkTempFolder.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lnkTempFolder_LinkClicked);
+            //
             // lnkAdmin
             //
             this.lnkAdmin.AutoSize = true;
-            this.lnkAdmin.Location = new System.Drawing.Point(16, 360);
+            this.lnkAdmin.Location = new System.Drawing.Point(16, 412);
             this.lnkAdmin.Name = "lnkAdmin";
             this.lnkAdmin.Size = new System.Drawing.Size(130, 15);
             this.lnkAdmin.TabIndex = 4;
@@ -640,8 +667,7 @@ namespace WinConsolesToTray
             this.lnkRegFolder.Size = new System.Drawing.Size(408, 18);
             this.lnkRegFolder.TabIndex = 1;
             this.lnkRegFolder.TabStop = true;
-            this.lnkRegFolder.Text = "folder";
-            this.lnkRegFolder.Visible = false;
+            this.lnkRegFolder.Text = "Open temp folder";
             this.lnkRegFolder.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lnkRegFolder_LinkClicked);
             //
             // lblRegFilesInfo
@@ -777,6 +803,7 @@ namespace WinConsolesToTray
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "WinConsolesToTray";
             this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.MainForm_FormClosing);
+            this.Activated += new System.EventHandler(this.MainForm_Activated);
             this.VisibleChanged += new System.EventHandler(this.MainForm_VisibleChanged);
             this.tabMain.ResumeLayout(false);
             this.tabPageApps.ResumeLayout(false);
@@ -846,6 +873,8 @@ namespace WinConsolesToTray
         private System.Windows.Forms.CheckBox chkColors;
         private System.Windows.Forms.CheckBox chkKeepOutput;
         private System.Windows.Forms.LinkLabel lnkFolder;
+        private System.Windows.Forms.LinkLabel lnkExeFolder;
+        private System.Windows.Forms.LinkLabel lnkTempFolder;
         private System.Windows.Forms.LinkLabel lnkAdmin;
         private System.Windows.Forms.TabPage tabPageExplorer;
         private System.Windows.Forms.Label lblExplorerInfo;

@@ -66,6 +66,7 @@ namespace WinConsolesToTray
             chkRestore.Checked = _context.Settings.RestoreRunningApps;
             chkShowOnStart.Checked = _context.Settings.OpenWindowOnStart;
             UpdateMenuStatus();
+            UpdateFolderLinks();
             chkManagerIcon.Checked = _context.Settings.ShowManagerIcon;
             chkNotify.Checked = _context.Settings.NotifyOnInput && _context.Settings.NotifyOnCrash;
             chkStoppedIcons.Checked = _context.Settings.ShowStoppedIcons;
@@ -756,8 +757,7 @@ namespace WinConsolesToTray
             try
             {
                 string folder = ShellIntegration.WriteRegFiles();
-                lnkRegFolder.Text = folder;
-                lnkRegFolder.Visible = true;
+                UpdateFolderLinks();
                 ButtonActions.OpenFolder(folder);
             }
             catch (Exception ex)
@@ -768,14 +768,74 @@ namespace WinConsolesToTray
 
         private void lnkRegFolder_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            if (System.IO.Directory.Exists(lnkRegFolder.Text))
+            OpenTempFolder();
+        }
+
+        // =====================================================================
+        // Folder links (Settings tab and .reg section)
+        // =====================================================================
+
+        /// <summary>
+        /// The temp folder exists only after something was written there (.reg files, requests from Explorer),
+        /// so its links are enabled only then. Checked when a tab is opened and when the window gets focus.
+        /// </summary>
+        private void UpdateFolderLinks()
+        {
+            string exe = System.IO.Path.GetFileName(Application.ExecutablePath);
+            lnkExeFolder.Text = "Open the folder of " + exe;
+            bool tempExists = System.IO.Directory.Exists(AppTempFolder.Folder);
+            string tempText = tempExists ? "Open temp folder (" + AppTempFolder.Folder + ")" : "Open temp folder (does not exist now)";
+            if (lnkTempFolder.Text != tempText)
             {
-                ButtonActions.OpenFolder(lnkRegFolder.Text);
+                lnkTempFolder.Text = tempText;
+                lnkRegFolder.Text = tempText;
             }
-            else
+
+            lnkTempFolder.Enabled = tempExists;
+            lnkRegFolder.Enabled = tempExists;
+        }
+
+        private void OpenTempFolder()
+        {
+            if (System.IO.Directory.Exists(AppTempFolder.Folder))
             {
-                lnkRegFolder.Visible = false;
+                ButtonActions.OpenFolder(AppTempFolder.Folder);
             }
+
+            UpdateFolderLinks();
+        }
+
+        private void tabMain_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (_context == null)
+            {
+                return;
+            }
+
+            UpdateFolderLinks();
+            if (tabMain.SelectedTab == tabPageExplorer)
+            {
+                UpdateMenuStatus();
+            }
+        }
+
+        private void MainForm_Activated(object sender, EventArgs e)
+        {
+            if (_context != null)
+            {
+                UpdateFolderLinks();
+            }
+        }
+
+        private void lnkExeFolder_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            // Explorer opens the folder with the exe selected
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", "/select,\"" + Application.ExecutablePath + "\"") { UseShellExecute = true });
+        }
+
+        private void lnkTempFolder_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            OpenTempFolder();
         }
 
         private void lnkFolder_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
