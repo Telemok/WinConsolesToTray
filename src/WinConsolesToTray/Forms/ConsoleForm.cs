@@ -51,11 +51,32 @@ namespace WinConsolesToTray
             _runner.ScreenChanged += Runner_ScreenChanged;
             _runner.OutputCleared += Runner_OutputCleared;
             ReloadFromRunner();
+
+            // X: short click = hide (the app keeps running), hold 1.5 s = stop the app and close the window
+            _closeHold = new CloseButtonHold(this, Color.FromArgb(210, 40, 40), Hide, StopAndClose);
+        }
+
+        private CloseButtonHold _closeHold;
+
+        private void StopAndClose()
+        {
+            if (_runner.IsRunning || _runner.State == RunnerState.RestartPending)
+            {
+                _runner.Stop();
+            }
+
+            Hide();
         }
 
         /// <summary>Unsubscribes from the runner (call before Dispose).</summary>
         public void Detach()
         {
+            if (_closeHold != null)
+            {
+                _closeHold.Dispose();
+                _closeHold = null;
+            }
+
             if (_runner != null)
             {
                 _runner.OutputReceived -= Runner_OutputReceived;
