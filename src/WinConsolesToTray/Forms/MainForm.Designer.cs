@@ -77,6 +77,17 @@ namespace WinConsolesToTray
             this.chkKeepOutput = new System.Windows.Forms.CheckBox();
             this.lnkFolder = new System.Windows.Forms.LinkLabel();
             this.lnkAdmin = new System.Windows.Forms.LinkLabel();
+            this.tabPageExplorer = new System.Windows.Forms.TabPage();
+            this.lblExplorerInfo = new System.Windows.Forms.Label();
+            this.grpMenuRegistry = new System.Windows.Forms.GroupBox();
+            this.btnMenuAdd = new System.Windows.Forms.Button();
+            this.btnMenuAddShift = new System.Windows.Forms.Button();
+            this.btnMenuRemove = new System.Windows.Forms.Button();
+            this.lblMenuStatus = new System.Windows.Forms.Label();
+            this.grpMenuRegFiles = new System.Windows.Forms.GroupBox();
+            this.btnMakeRegFiles = new System.Windows.Forms.Button();
+            this.lnkRegFolder = new System.Windows.Forms.LinkLabel();
+            this.lblRegFilesInfo = new System.Windows.Forms.Label();
             this.tabPageLicense = new System.Windows.Forms.TabPage();
             this.lblLicenseTitle = new System.Windows.Forms.Label();
             this.lnkLicense = new System.Windows.Forms.LinkLabel();
@@ -93,6 +104,9 @@ namespace WinConsolesToTray
             this.grpStartup.SuspendLayout();
             this.grpTray.SuspendLayout();
             this.grpConsoles.SuspendLayout();
+            this.tabPageExplorer.SuspendLayout();
+            this.grpMenuRegistry.SuspendLayout();
+            this.grpMenuRegFiles.SuspendLayout();
             this.tabPageLicense.SuspendLayout();
             this.tabPageAbout.SuspendLayout();
             this.SuspendLayout();
@@ -101,6 +115,7 @@ namespace WinConsolesToTray
             //
             this.tabMain.Controls.Add(this.tabPageApps);
             this.tabMain.Controls.Add(this.tabPageSettings);
+            this.tabMain.Controls.Add(this.tabPageExplorer);
             this.tabMain.Controls.Add(this.tabPageLicense);
             this.tabMain.Controls.Add(this.tabPageAbout);
             this.tabMain.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -517,6 +532,128 @@ namespace WinConsolesToTray
             this.lnkAdmin.Text = "Restart as administrator";
             this.lnkAdmin.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lnkAdmin_LinkClicked);
             //
+            // tabPageExplorer
+            //
+            this.tabPageExplorer.Controls.Add(this.lblExplorerInfo);
+            this.tabPageExplorer.Controls.Add(this.grpMenuRegistry);
+            this.tabPageExplorer.Controls.Add(this.grpMenuRegFiles);
+            this.tabPageExplorer.Location = new System.Drawing.Point(4, 24);
+            this.tabPageExplorer.Name = "tabPageExplorer";
+            this.tabPageExplorer.Padding = new System.Windows.Forms.Padding(12);
+            this.tabPageExplorer.Size = new System.Drawing.Size(876, 447);
+            this.tabPageExplorer.TabIndex = 2;
+            this.tabPageExplorer.Text = "Explorer menu";
+            this.tabPageExplorer.UseVisualStyleBackColor = true;
+            //
+            // lblExplorerInfo
+            //
+            this.lblExplorerInfo.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.lblExplorerInfo.Location = new System.Drawing.Point(16, 12);
+            this.lblExplorerInfo.Name = "lblExplorerInfo";
+            this.lblExplorerInfo.Size = new System.Drawing.Size(840, 92);
+            this.lblExplorerInfo.TabIndex = 0;
+            this.lblExplorerInfo.Text = "Adds \"Add to WinConsolesToTray\" to the right-click menu of .bat, .cmd and .ps1 files, \"Open in WinConsolesToTray (folder console)\" to folders, " +
+    "and \"Open this folder in WinConsolesToTray (folder console)\" to the empty space inside an open folder. " +
+    "Clicking it opens the Add dialog in the running WinConsolesToTray.\r\n\r\n" +
+    "Only your Windows user is changed (HKEY_CURRENT_USER), so no administrator rights are needed.\r\n" +
+    "Windows 11: on a normal right-click the items are under \"Show more options\"; with Shift+right-click they are in the menu directly.";
+            //
+            // grpMenuRegistry
+            //
+            this.grpMenuRegistry.Controls.Add(this.btnMenuAdd);
+            this.grpMenuRegistry.Controls.Add(this.btnMenuAddShift);
+            this.grpMenuRegistry.Controls.Add(this.btnMenuRemove);
+            this.grpMenuRegistry.Controls.Add(this.lblMenuStatus);
+            this.grpMenuRegistry.Location = new System.Drawing.Point(16, 112);
+            this.grpMenuRegistry.Name = "grpMenuRegistry";
+            this.grpMenuRegistry.Size = new System.Drawing.Size(640, 112);
+            this.grpMenuRegistry.TabIndex = 1;
+            this.grpMenuRegistry.TabStop = false;
+            this.grpMenuRegistry.Text = "Change the menu now (registry)";
+            //
+            // btnMenuAdd
+            //
+            this.btnMenuAdd.Location = new System.Drawing.Point(16, 26);
+            this.btnMenuAdd.Name = "btnMenuAdd";
+            this.btnMenuAdd.Size = new System.Drawing.Size(190, 28);
+            this.btnMenuAdd.TabIndex = 0;
+            this.btnMenuAdd.Text = "Add to right-click menu";
+            this.btnMenuAdd.UseVisualStyleBackColor = true;
+            this.btnMenuAdd.Click += new System.EventHandler(this.btnMenuAdd_Click);
+            //
+            // btnMenuAddShift
+            //
+            this.btnMenuAddShift.Location = new System.Drawing.Point(214, 26);
+            this.btnMenuAddShift.Name = "btnMenuAddShift";
+            this.btnMenuAddShift.Size = new System.Drawing.Size(230, 28);
+            this.btnMenuAddShift.TabIndex = 1;
+            this.btnMenuAddShift.Text = "Add to Shift+right-click menu only";
+            this.btnMenuAddShift.UseVisualStyleBackColor = true;
+            this.btnMenuAddShift.Click += new System.EventHandler(this.btnMenuAddShift_Click);
+            //
+            // btnMenuRemove
+            //
+            this.btnMenuRemove.Location = new System.Drawing.Point(452, 26);
+            this.btnMenuRemove.Name = "btnMenuRemove";
+            this.btnMenuRemove.Size = new System.Drawing.Size(170, 28);
+            this.btnMenuRemove.TabIndex = 2;
+            this.btnMenuRemove.Text = "Remove from menu";
+            this.btnMenuRemove.UseVisualStyleBackColor = true;
+            this.btnMenuRemove.Click += new System.EventHandler(this.btnMenuRemove_Click);
+            //
+            // lblMenuStatus
+            //
+            this.lblMenuStatus.Location = new System.Drawing.Point(16, 62);
+            this.lblMenuStatus.Name = "lblMenuStatus";
+            this.lblMenuStatus.Size = new System.Drawing.Size(606, 40);
+            this.lblMenuStatus.TabIndex = 3;
+            this.lblMenuStatus.Text = "Now: not in the menu";
+            //
+            // grpMenuRegFiles
+            //
+            this.grpMenuRegFiles.Controls.Add(this.btnMakeRegFiles);
+            this.grpMenuRegFiles.Controls.Add(this.lnkRegFolder);
+            this.grpMenuRegFiles.Controls.Add(this.lblRegFilesInfo);
+            this.grpMenuRegFiles.Location = new System.Drawing.Point(16, 236);
+            this.grpMenuRegFiles.Name = "grpMenuRegFiles";
+            this.grpMenuRegFiles.Size = new System.Drawing.Size(640, 112);
+            this.grpMenuRegFiles.TabIndex = 2;
+            this.grpMenuRegFiles.TabStop = false;
+            this.grpMenuRegFiles.Text = "Or use .reg files (to look at, keep or run by double-click)";
+            //
+            // btnMakeRegFiles
+            //
+            this.btnMakeRegFiles.Location = new System.Drawing.Point(16, 26);
+            this.btnMakeRegFiles.Name = "btnMakeRegFiles";
+            this.btnMakeRegFiles.Size = new System.Drawing.Size(190, 28);
+            this.btnMakeRegFiles.TabIndex = 0;
+            this.btnMakeRegFiles.Text = "Create the 3 .reg files";
+            this.btnMakeRegFiles.UseVisualStyleBackColor = true;
+            this.btnMakeRegFiles.Click += new System.EventHandler(this.btnMakeRegFiles_Click);
+            //
+            // lnkRegFolder
+            //
+            this.lnkRegFolder.AutoEllipsis = true;
+            this.lnkRegFolder.Location = new System.Drawing.Point(214, 32);
+            this.lnkRegFolder.Name = "lnkRegFolder";
+            this.lnkRegFolder.Size = new System.Drawing.Size(408, 18);
+            this.lnkRegFolder.TabIndex = 1;
+            this.lnkRegFolder.TabStop = true;
+            this.lnkRegFolder.Text = "folder";
+            this.lnkRegFolder.Visible = false;
+            this.lnkRegFolder.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lnkRegFolder_LinkClicked);
+            //
+            // lblRegFilesInfo
+            //
+            this.lblRegFilesInfo.ForeColor = System.Drawing.SystemColors.GrayText;
+            this.lblRegFilesInfo.Location = new System.Drawing.Point(16, 62);
+            this.lblRegFilesInfo.Name = "lblRegFilesInfo";
+            this.lblRegFilesInfo.Size = new System.Drawing.Size(606, 40);
+            this.lblRegFilesInfo.TabIndex = 2;
+            this.lblRegFilesInfo.Text = "1 = right-click menu, 2 = Shift+right-click menu, 3 = remove. They are written to %TEMP%\\Telemok\\WinConsolesToTray " +
+    "and deleted when WinConsolesToTray exits; copy them elsewhere to keep them.";
+            //
             // tabPageLicense
             //
             this.tabPageLicense.Controls.Add(this.lblLicenseTitle);
@@ -526,7 +663,7 @@ namespace WinConsolesToTray
             this.tabPageLicense.Name = "tabPageLicense";
             this.tabPageLicense.Padding = new System.Windows.Forms.Padding(12);
             this.tabPageLicense.Size = new System.Drawing.Size(876, 447);
-            this.tabPageLicense.TabIndex = 2;
+            this.tabPageLicense.TabIndex = 3;
             this.tabPageLicense.Text = "License";
             this.tabPageLicense.UseVisualStyleBackColor = true;
             //
@@ -576,7 +713,7 @@ namespace WinConsolesToTray
             this.tabPageAbout.Name = "tabPageAbout";
             this.tabPageAbout.Padding = new System.Windows.Forms.Padding(12);
             this.tabPageAbout.Size = new System.Drawing.Size(876, 447);
-            this.tabPageAbout.TabIndex = 3;
+            this.tabPageAbout.TabIndex = 4;
             this.tabPageAbout.Text = "About";
             this.tabPageAbout.UseVisualStyleBackColor = true;
             //
@@ -654,6 +791,9 @@ namespace WinConsolesToTray
             this.grpTray.PerformLayout();
             this.grpConsoles.ResumeLayout(false);
             this.grpConsoles.PerformLayout();
+            this.tabPageExplorer.ResumeLayout(false);
+            this.grpMenuRegistry.ResumeLayout(false);
+            this.grpMenuRegFiles.ResumeLayout(false);
             this.tabPageLicense.ResumeLayout(false);
             this.tabPageLicense.PerformLayout();
             this.tabPageAbout.ResumeLayout(false);
@@ -707,6 +847,17 @@ namespace WinConsolesToTray
         private System.Windows.Forms.CheckBox chkKeepOutput;
         private System.Windows.Forms.LinkLabel lnkFolder;
         private System.Windows.Forms.LinkLabel lnkAdmin;
+        private System.Windows.Forms.TabPage tabPageExplorer;
+        private System.Windows.Forms.Label lblExplorerInfo;
+        private System.Windows.Forms.GroupBox grpMenuRegistry;
+        private System.Windows.Forms.Button btnMenuAdd;
+        private System.Windows.Forms.Button btnMenuAddShift;
+        private System.Windows.Forms.Button btnMenuRemove;
+        private System.Windows.Forms.Label lblMenuStatus;
+        private System.Windows.Forms.GroupBox grpMenuRegFiles;
+        private System.Windows.Forms.Button btnMakeRegFiles;
+        private System.Windows.Forms.LinkLabel lnkRegFolder;
+        private System.Windows.Forms.Label lblRegFilesInfo;
         private System.Windows.Forms.TabPage tabPageLicense;
         private System.Windows.Forms.Label lblLicenseTitle;
         private System.Windows.Forms.LinkLabel lnkLicense;

@@ -18,11 +18,25 @@ namespace WinConsolesToTray
         private static void Main(string[] args)
         {
             bool autostart = false;
-            foreach (string a in args)
+            string addPath = null;
+            for (int i = 0; i < args.Length; i++)
             {
+                string a = args[i];
                 if (string.Equals(a, "--autostart", StringComparison.OrdinalIgnoreCase))
                 {
                     autostart = true;
+                }
+                else if (string.Equals(a, "--add", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    // from the Explorer right-click menu: a .bat/.cmd/.ps1 file or a folder
+                    addPath = args[++i];
+
+                    // Explorer passes a drive root as "C:\", which arrives as C:" (backslash-quote)
+                    addPath = addPath.Trim().TrimEnd('"');
+                    if (addPath.Length == 2 && addPath[1] == ':')
+                    {
+                        addPath += "\\";
+                    }
                 }
                 else if (a.StartsWith("--wait-pid=", StringComparison.OrdinalIgnoreCase))
                 {
@@ -62,9 +76,24 @@ namespace WinConsolesToTray
             {
                 if (!createdNew)
                 {
+                    // Only one copy runs. Hand the file (if any) to the running copy.
+                    try
+                    {
+                        if (addPath != null)
+                        {
+                            AddRequests.Write(addPath);
+                        }
+                    }
+                    catch (Exception)
+                    {
+                        // the running copy will just show its window
+                    }
+
+                    NativeMethods.AllowSetForegroundWindow(NativeMethods.ASFW_ANY);
                     if (!SingleInstance.SignalFirstInstance())
                     {
-                        MessageBox.Show(AppName + " is already running (maybe as administrator).\nLook for its icon in the notification area.",
+                        MessageBox.Show(AppName + " is already running (maybe as administrator).\nLook for its icon in the notification area." +
+                            (addPath != null ? "\n\nAdd the file there: " + addPath : ""),
                             AppName, MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }
 
@@ -80,7 +109,7 @@ namespace WinConsolesToTray
                 Application.ThreadException += (s, e) => ShowError(e.Exception);
                 AppDomain.CurrentDomain.UnhandledException += (s, e) => ShowError(e.ExceptionObject as Exception);
 
-                using (var context = new TrayApplicationContext(autostart))
+                using (var context = new TrayApplicationContext(autostart, addPath))
                 {
                     Application.Run(context);
                 }

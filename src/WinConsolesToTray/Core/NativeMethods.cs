@@ -227,6 +227,14 @@ namespace WinConsolesToTray
         [DllImport("user32.dll")]
         internal static extern bool ShowWindow(IntPtr hWnd, int cmdShow);
 
+        [DllImport("shell32.dll")]
+        internal static extern void SHChangeNotify(int eventId, uint flags, IntPtr item1, IntPtr item2);
+
+        internal const int ASFW_ANY = -1;
+
+        [DllImport("user32.dll")]
+        internal static extern bool AllowSetForegroundWindow(int processId);
+
         [StructLayout(LayoutKind.Sequential)]
         internal struct RECT
         {

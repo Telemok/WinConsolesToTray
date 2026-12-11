@@ -35,8 +35,12 @@ namespace WinConsolesToTray
         private bool _autorunCached;
         private DateTime _autorunCheckedUtc = DateTime.MinValue;
 
-        public TrayApplicationContext(bool launchedAtStartup)
+        /// <param name="addPath">A file or folder from the Explorer menu to add right away (or null).</param>
+        public TrayApplicationContext(bool launchedAtStartup, string addPath)
         {
+            // leftovers of a previous run (only one copy runs, so nobody else uses the folder)
+            AppTempFolder.Cleanup();
+
             if (SynchronizationContext.Current == null)
             {
                 SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
@@ -76,7 +80,7 @@ namespace WinConsolesToTray
             _timer.Tick += Timer_Tick;
             _timer.Start();
 
-            SingleInstance.Listen(() => _invoker.BeginInvoke(new Action(ShowManager)));
+            SingleInstance.Listen(() => _invoker.BeginInvoke(new Action(OnSecondCopyStarted)));
             SystemEvents.SessionEnding += SystemEvents_SessionEnding;
 
             foreach (AppEntry e in _entries)
@@ -87,7 +91,11 @@ namespace WinConsolesToTray
                 }
             }
 
-            if (_settings.OpenWindowOnStart || (!launchedAtStartup && _entries.Count == 0))
+            if (addPath != null)
+            {
+                _invoker.BeginInvoke(new Action(() => AddFromExplorer(addPath)));
+            }
+            else if (_settings.OpenWindowOnStart || (!launchedAtStartup && _entries.Count == 0))
             {
                 _invoker.BeginInvoke(new Action(ShowManager));
             }
@@ -340,6 +348,42 @@ namespace WinConsolesToTray
         // Windows
         // =====================================================================
 
+        /// <summary>Another copy was started: it may have passed files from the Explorer menu.</summary>
+        private void OnSecondCopyStarted()
+        {
+            List<string> paths = AddRequests.TakeAll();
+            if (paths.Count == 0)
+            {
+                ShowManager();
+                return;
+            }
+
+            foreach (string p in paths)
+            {
+                AddFromExplorer(p);
+            }
+        }
+
+        /// <summary>"Add to WinConsolesToTray" from Explorer: opens the Add dialog for the file or folder.</summary>
+        public void AddFromExplorer(string path)
+        {
+            if (_exiting)
+            {
+                return;
+            }
+
+            ShowManager();
+            if (!File.Exists(path) && !Directory.Exists(path))
+            {
+                MessageBox.Show(_mainForm, "Not found:\n" + path, Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            _mainForm.ShowAppsPage();
+            NewApp(_mainForm, path);
+            _mainForm.RefreshList();
+        }
+
         public void ShowManager()
         {
             if (_exiting)
@@ -421,7 +465,11 @@ namespace WinConsolesToTray
             }
             else if (!string.IsNullOrEmpty(commandOrNull))
             {
-                cfg.Command = commandOrNull;
+                // "C:\dir\web.bat" -> Working directory "C:\dir", Command "web.bat"
+                string wd, command;
+                CommandBuilder.SplitFileIntoFolderAndCommand(commandOrNull, null, out wd, out command);
+                cfg.WorkingDirectory = wd;
+                cfg.Command = command;
                 cfg.Name = Path.GetFileNameWithoutExtension(commandOrNull);
             }
 
@@ -971,6 +1019,7 @@ namespace WinConsolesToTray
             _timer.Stop();
             SystemEvents.SessionEnding -= SystemEvents_SessionEnding;
             SingleInstance.Stop();
+            AppTempFolder.Cleanup();
             foreach (AppEntry e in _entries)
             {
                 DisposeEntry(e);

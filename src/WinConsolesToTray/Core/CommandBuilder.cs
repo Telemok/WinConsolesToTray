@@ -89,6 +89,27 @@ namespace WinConsolesToTray
             return path;
         }
 
+        /// <summary>
+        /// Splits a picked file into folder + file name: "C:\dir\web.bat" -> Working directory "C:\dir", Command "web.bat".
+        /// If a different working directory is already set, the full path is kept as the command.
+        /// </summary>
+        public static void SplitFileIntoFolderAndCommand(string filePath, string currentWorkingDirectory, out string workingDirectory, out string command)
+        {
+            string dir = Path.GetDirectoryName(filePath) ?? "";
+            string name = Path.GetFileName(filePath);
+            string current = (currentWorkingDirectory ?? "").Trim();
+            if (current.Length == 0 || SameFolder(Environment.ExpandEnvironmentVariables(current), dir))
+            {
+                workingDirectory = current.Length == 0 ? dir : current;
+                command = name.IndexOf(' ') >= 0 ? "\"" + name + "\"" : name;
+            }
+            else
+            {
+                workingDirectory = current;
+                command = filePath.IndexOf(' ') >= 0 ? "\"" + filePath + "\"" : filePath;
+            }
+        }
+
         /// <summary>Full path of the script/exe if Command points to an existing file, otherwise null.</summary>
         public static string ResolveScriptPath(AppConfig app)
         {

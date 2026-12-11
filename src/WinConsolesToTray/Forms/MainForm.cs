@@ -65,6 +65,7 @@ namespace WinConsolesToTray
             chkAutorun.Checked = autorun;
             chkRestore.Checked = _context.Settings.RestoreRunningApps;
             chkShowOnStart.Checked = _context.Settings.OpenWindowOnStart;
+            UpdateMenuStatus();
             chkManagerIcon.Checked = _context.Settings.ShowManagerIcon;
             chkNotify.Checked = _context.Settings.NotifyOnInput && _context.Settings.NotifyOnCrash;
             chkStoppedIcons.Checked = _context.Settings.ShowStoppedIcons;
@@ -673,6 +674,108 @@ namespace WinConsolesToTray
         private void lnkGitHub_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
             ButtonActions.Open(LicenseText.RepositoryUrl);
+        }
+
+        /// <summary>Shows the Apps tab (e.g. before the Add dialog opened from Explorer).</summary>
+        public void ShowAppsPage()
+        {
+            tabMain.SelectedTab = tabPageApps;
+        }
+
+        // =====================================================================
+        // Explorer menu
+        // =====================================================================
+
+        private void UpdateMenuStatus()
+        {
+            string command;
+            ExplorerMenuState state;
+            try
+            {
+                state = ShellIntegration.GetState(out command);
+            }
+            catch (Exception ex)
+            {
+                lblMenuStatus.Text = "Cannot read the registry: " + ex.Message;
+                return;
+            }
+
+            switch (state)
+            {
+                case ExplorerMenuState.RightClick:
+                    lblMenuStatus.Text = "\u2714 Now: in the right-click menu.";
+                    break;
+                case ExplorerMenuState.ShiftRightClick:
+                    lblMenuStatus.Text = "\u2714 Now: in the Shift+right-click menu.";
+                    break;
+                case ExplorerMenuState.Partial:
+                    lblMenuStatus.Text = "\u26A0 Now: only some of the menu items are there (added by an older version). Add it again to get all of them.";
+                    break;
+                case ExplorerMenuState.OtherExe:
+                    lblMenuStatus.Text = "\u26A0 Now: in the menu, but for another WinConsolesToTray.exe:\r\n" + command + "\r\nAdd it again to use this one.";
+                    break;
+                default:
+                    lblMenuStatus.Text = "Now: not in the menu.";
+                    break;
+            }
+
+            btnMenuRemove.Enabled = state != ExplorerMenuState.NotInstalled;
+        }
+
+        private void ChangeMenu(Action change)
+        {
+            try
+            {
+                change();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+
+            UpdateMenuStatus();
+        }
+
+        private void btnMenuAdd_Click(object sender, EventArgs e)
+        {
+            ChangeMenu(() => ShellIntegration.Install(false));
+        }
+
+        private void btnMenuAddShift_Click(object sender, EventArgs e)
+        {
+            ChangeMenu(() => ShellIntegration.Install(true));
+        }
+
+        private void btnMenuRemove_Click(object sender, EventArgs e)
+        {
+            ChangeMenu(ShellIntegration.Remove);
+        }
+
+        private void btnMakeRegFiles_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                string folder = ShellIntegration.WriteRegFiles();
+                lnkRegFolder.Text = folder;
+                lnkRegFolder.Visible = true;
+                ButtonActions.OpenFolder(folder);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        private void lnkRegFolder_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            if (System.IO.Directory.Exists(lnkRegFolder.Text))
+            {
+                ButtonActions.OpenFolder(lnkRegFolder.Text);
+            }
+            else
+            {
+                lnkRegFolder.Visible = false;
+            }
         }
 
         private void lnkFolder_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)

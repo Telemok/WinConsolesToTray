@@ -285,7 +285,10 @@ namespace WinConsolesToTray
 
                 if (dlg.ShowDialog(this) == DialogResult.OK)
                 {
-                    txtCommand.Text = dlg.FileName;
+                    string wd, command;
+                    CommandBuilder.SplitFileIntoFolderAndCommand(dlg.FileName, txtWorkDir.Text, out wd, out command);
+                    txtWorkDir.Text = wd;
+                    txtCommand.Text = command;
                     if (string.IsNullOrWhiteSpace(txtName.Text))
                     {
                         txtName.Text = Path.GetFileNameWithoutExtension(dlg.FileName);
