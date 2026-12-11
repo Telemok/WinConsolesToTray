@@ -22,7 +22,7 @@ SPDX-License-Identifier: MIT
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ForceDesignerDpiUnaware>true</ForceDesignerDpiUnaware>
     <CheckEolTargetFramework>false</CheckEolTargetFramework>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Product>WinConsolesToTray</Product>
     <Description>Runs console apps (.bat, .ps1, .exe) hidden, one tray icon per app with live status.</Description>
   </PropertyGroup>
