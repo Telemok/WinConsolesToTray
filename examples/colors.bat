@@ -1,3 +1,8 @@
+REM WinConsolesToTray - https://github.com/Telemok/WinConsolesToTray
+REM SPDX-FileCopyrightText: 2026 Dmitrii Arshinnikov (github.com/telemok, t.me/githubTelemok)
+REM Copyright (c) 2026 Telemok
+REM SPDX-License-Identifier: MIT
+
 @echo off
 rem WinConsolesToTray label "COLR"
 rem Prints ANSI colors (Windows 10+). Also shows a ws:// link.

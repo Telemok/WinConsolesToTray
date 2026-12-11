@@ -1,0 +1,12 @@
+version = 1
+
+[[annotations]]
+path = [
+    ".gitignore",
+    "README.md",
+    "WinConsolesToTray.sln",
+    "src/WinConsolesToTray/app.manifest",
+    "src/WinConsolesToTray/Properties/PublishProfiles/*.pubxml",
+]
+SPDX-FileCopyrightText = "2026 Telemok"
+SPDX-License-Identifier = "MIT"

@@ -1,3 +1,8 @@
+// WinConsolesToTray - https://github.com/Telemok/WinConsolesToTray
+// SPDX-FileCopyrightText: 2026 Dmitrii Arshinnikov (github.com/telemok, t.me/githubTelemok)
+// Copyright (c) 2026 Telemok
+// SPDX-License-Identifier: MIT
+
 using System;
 using System.ComponentModel;
 using System.Drawing;

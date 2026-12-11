@@ -1,3 +1,8 @@
+REM WinConsolesToTray - https://github.com/Telemok/WinConsolesToTray
+REM SPDX-FileCopyrightText: 2026 Dmitrii Arshinnikov (github.com/telemok, t.me/githubTelemok)
+REM Copyright (c) 2026 Telemok
+REM SPDX-License-Identifier: MIT
+
 @echo off
 rem WinConsolesToTray label "FAIL"
 rem Exits with code 3 after 5 seconds -> red icon, "Failed (exit 3)".
