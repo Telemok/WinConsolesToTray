@@ -5,8 +5,8 @@
 
 using System;
 using System.Drawing;
-using System.Drawing.Drawing2D;
-using System.Drawing.Text;
+using System.Drawing.Imaging;
+using System.Runtime.InteropServices;
 
 namespace WinConsolesToTray
 {
@@ -68,7 +68,6 @@ namespace WinConsolesToTray
         public static Bitmap Render(int size, string label, RunnerState state, double cpu, bool frameOn)
         {
             size = Math.Max(16, size);
-            var bmp = new Bitmap(size, size, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
             bool alive = state == RunnerState.Running || state == RunnerState.Paused || state == RunnerState.WaitingInput || state == RunnerState.Starting;
 
             Color back;
@@ -92,78 +91,119 @@ namespace WinConsolesToTray
                 text = Color.FromArgb(175, 175, 175);
             }
 
+            // Everything is drawn into a plain pixel array and copied into the bitmap once.
+            // No GDI+ drawing and no system fonts: the text is always the sharp pixel font.
             int stripe = Math.Max(2, size / 8);
-            using (Graphics g = Graphics.FromImage(bmp))
+            int[] px = new int[size * size];
+            int backArgb = back.ToArgb();
+            for (int i = 0; i < px.Length; i++)
             {
-                g.Clear(Color.Transparent);
-                using (var b = new SolidBrush(back))
-                {
-                    g.FillRectangle(b, 0, 0, size, size);
-                }
-
-                using (var b = new SolidBrush(StateColor(state)))
-                {
-                    g.FillRectangle(b, 0, size - stripe, size, stripe);
-                }
-
-                if (state == RunnerState.WaitingInput && frameOn)
-                {
-                    using (var p = new Pen(StateColor(state), 1))
-                    {
-                        g.DrawRectangle(p, 0, 0, size - 1, size - 1);
-                    }
-                }
-
-                DrawLabel(g, bmp, label ?? "", new Rectangle(0, 0, size, size - stripe), text);
+                px[i] = backArgb;
             }
 
-            return bmp;
-        }
+            int stateArgb = StateColor(state).ToArgb();
+            for (int y = size - stripe; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    px[(y * size) + x] = stateArgb;
+                }
+            }
 
-        private static void DrawLabel(Graphics g, Bitmap bmp, string label, Rectangle area, Color color)
-        {
-            string[] lines = label.Replace("\r", "").Split('\n');
+            if (state == RunnerState.WaitingInput && frameOn)
+            {
+                for (int i = 0; i < size; i++)
+                {
+                    px[i] = stateArgb;
+                    px[((size - 1) * size) + i] = stateArgb;
+                    px[(i * size)] = stateArgb;
+                    px[(i * size) + size - 1] = stateArgb;
+                }
+            }
+
+            string[] lines = (label ?? "").Replace("\r", "").Split('\n');
             if (lines.Length > 3)
             {
                 Array.Resize(ref lines, 3);
             }
 
-            if (DrawPixelText(bmp, lines, area, color))
+            DrawPixelText(px, size, lines, new Rectangle(0, 0, size, size - stripe), text.ToArgb());
+            return ToBitmap(px, size, size);
+        }
+
+        private static Bitmap ToBitmap(int[] px, int width, int height)
+        {
+            var bmp = new Bitmap(width, height, PixelFormat.Format32bppArgb);
+            BitmapData data = bmp.LockBits(new Rectangle(0, 0, width, height), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
+            try
             {
-                return;
+                for (int y = 0; y < height; y++)
+                {
+                    Marshal.Copy(px, y * width, data.Scan0 + (y * data.Stride), width);
+                }
+            }
+            finally
+            {
+                bmp.UnlockBits(data);
             }
 
-            DrawGdiText(g, lines, area, color);
+            return bmp;
         }
 
         /// <summary>
         /// Uses the first pixel font that fits with a 1 px gap between letters:
         /// the 4x6 font (up to 3 characters per line on a 16 px icon), else the 3x5 font (4 characters).
-        /// Letters without a gap are only a last resort. Bigger icons (24/32 px) scale the font up.
-        /// Returns false if no pixel font can draw the text.
+        /// Letters without a gap are only a last resort; text that is still too long is cut at the edges.
+        /// Bigger icons (24/32 px) scale the font up. Characters the fonts do not have are drawn as '?'.
         /// </summary>
-        private static bool DrawPixelText(Bitmap bmp, string[] lines, Rectangle area, Color color)
+        private static void DrawPixelText(int[] px, int size, string[] lines, Rectangle area, int color)
         {
-            string joined = string.Join("", lines);
             for (int spacing = 1; spacing >= 0; spacing--)
             {
                 foreach (PixelFont font in PixelFont.All)
                 {
-                    if (!font.CanRender(joined))
-                    {
-                        continue;
-                    }
-
                     int scale = FitScale(font, lines, area, spacing);
                     if (scale > 0)
                     {
-                        DrawWith(font, scale, spacing, bmp, lines, area, color);
-                        return true;
+                        DrawWith(font, scale, spacing, px, size, lines, area, color);
+                        return;
                     }
                 }
             }
 
-            return false;
+            DrawWith(PixelFont.Small, 1, 0, px, size, lines, area, color);
+        }
+
+        private static string[] Glyph(PixelFont font, char c)
+        {
+            string[] glyph;
+            if (font.TryGetGlyph(c, out glyph) || font.TryGetGlyph('?', out glyph))
+            {
+                return glyph;
+            }
+
+            return null;
+        }
+
+        private static int MeasureWidth(PixelFont font, string line, int spacing)
+        {
+            int w = 0;
+            for (int i = 0; i < line.Length; i++)
+            {
+                string[] g = Glyph(font, line[i]);
+                if (g == null)
+                {
+                    continue;
+                }
+
+                w += g[0].Length;
+                if (i < line.Length - 1)
+                {
+                    w += spacing;
+                }
+            }
+
+            return w;
         }
 
         private static int FitScale(PixelFont font, string[] lines, Rectangle area, int spacing)
@@ -172,7 +212,7 @@ namespace WinConsolesToTray
             int maxW = 0;
             foreach (string l in lines)
             {
-                maxW = Math.Max(maxW, font.MeasureWidth(l, spacing));
+                maxW = Math.Max(maxW, MeasureWidth(font, l, spacing));
             }
 
             for (int s = 4; s >= 1; s--)
@@ -187,19 +227,19 @@ namespace WinConsolesToTray
             return 0;
         }
 
-        private static void DrawWith(PixelFont font, int scale, int spacing, Bitmap bmp, string[] lines, Rectangle area, Color color)
+        private static void DrawWith(PixelFont font, int scale, int spacing, int[] px, int size, string[] lines, Rectangle area, int color)
         {
             int n = lines.Length;
             int totalH = (n * font.Height * scale) + ((n - 1) * scale);
-            int y = area.Top + Math.Max(0, (area.Height - totalH + 1) / 2);
+            int y = area.Top + ((area.Height - totalH + 1) / 2);
             foreach (string line in lines)
             {
-                int w = font.MeasureWidth(line, spacing) * scale;
-                int x = area.Left + Math.Max(0, (area.Width - w + 1) / 2);
+                int w = MeasureWidth(font, line, spacing) * scale;
+                int x = area.Left + ((area.Width - w + 1) / 2);
                 foreach (char c in line)
                 {
-                    string[] glyph;
-                    if (!font.TryGetGlyph(c, out glyph))
+                    string[] glyph = Glyph(font, c);
+                    if (glyph == null)
                     {
                         continue;
                     }
@@ -217,11 +257,11 @@ namespace WinConsolesToTray
                             {
                                 for (int sx = 0; sx < scale; sx++)
                                 {
-                                    int px = x + (gx * scale) + sx;
-                                    int py = y + (gy * scale) + sy;
-                                    if (px >= 0 && py >= 0 && px < bmp.Width && py < bmp.Height)
+                                    int pxX = x + (gx * scale) + sx;
+                                    int pxY = y + (gy * scale) + sy;
+                                    if (pxX >= area.Left && pxY >= area.Top && pxX < area.Right && pxY < area.Bottom)
                                     {
-                                        bmp.SetPixel(px, py, color);
+                                        px[(pxY * size) + pxX] = color;
                                     }
                                 }
                             }
@@ -235,73 +275,38 @@ namespace WinConsolesToTray
             }
         }
 
-        /// <summary>Fallback for characters the pixel font does not have (e.g. Cyrillic): system font, squeezed to fit.</summary>
-        private static void DrawGdiText(Graphics g, string[] lines, Rectangle area, Color color)
-        {
-            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-            g.SmoothingMode = SmoothingMode.HighQuality;
-            float lineH = (float)area.Height / lines.Length;
-            using (var brush = new SolidBrush(color))
-            using (var format = new StringFormat(StringFormat.GenericTypographic))
-            {
-                format.FormatFlags |= StringFormatFlags.NoWrap | StringFormatFlags.MeasureTrailingSpaces;
-                for (int i = 0; i < lines.Length; i++)
-                {
-                    string line = lines[i];
-                    if (line.Length == 0)
-                    {
-                        continue;
-                    }
-
-                    float em = Math.Max(5f, lineH * 1.05f);
-                    using (var font = new Font("Segoe UI", em, FontStyle.Bold, GraphicsUnit.Pixel))
-                    {
-                        SizeF sz = g.MeasureString(line, font, 1000, format);
-                        float sx = sz.Width > area.Width ? area.Width / sz.Width : 1f;
-                        float sy = sz.Height > lineH ? lineH / sz.Height : 1f;
-                        GraphicsState st = g.Save();
-                        float drawW = sz.Width * sx;
-                        float tx = area.Left + ((area.Width - drawW) / 2f);
-                        float ty = area.Top + (i * lineH) + ((lineH - (sz.Height * sy)) / 2f);
-                        g.TranslateTransform(tx, ty);
-                        g.ScaleTransform(sx, sy);
-                        g.DrawString(line, font, brush, 0, 0, format);
-                        g.Restore(st);
-                    }
-                }
-            }
-        }
-
-        /// <summary>Big preview with crisp pixels (for the settings dialog).</summary>
         /// <summary>Big preview with crisp pixels (for the settings dialog): every icon pixel becomes a zoom x zoom block.</summary>
         public static Bitmap RenderPreview(int iconSize, int zoom, string label, RunnerState state, double cpu)
         {
             zoom = Math.Max(1, zoom);
             using (Bitmap small = Render(iconSize, label, state, cpu, true))
             {
-                var big = new Bitmap(small.Width * zoom, small.Height * zoom, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-                using (Graphics g = Graphics.FromImage(big))
+                int s = small.Width;
+                int[] src = new int[s * s];
+                BitmapData data = small.LockBits(new Rectangle(0, 0, s, s), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+                try
                 {
-                    g.Clear(Color.Transparent);
-                    for (int y = 0; y < small.Height; y++)
+                    for (int y = 0; y < s; y++)
                     {
-                        for (int x = 0; x < small.Width; x++)
-                        {
-                            Color c = small.GetPixel(x, y);
-                            if (c.A == 0)
-                            {
-                                continue;
-                            }
+                        Marshal.Copy(data.Scan0 + (y * data.Stride), src, y * s, s);
+                    }
+                }
+                finally
+                {
+                    small.UnlockBits(data);
+                }
 
-                            using (var b = new SolidBrush(c))
-                            {
-                                g.FillRectangle(b, x * zoom, y * zoom, zoom, zoom);
-                            }
-                        }
+                int b = s * zoom;
+                int[] big = new int[b * b];
+                for (int y = 0; y < b; y++)
+                {
+                    for (int x = 0; x < b; x++)
+                    {
+                        big[(y * b) + x] = src[((y / zoom) * s) + (x / zoom)];
                     }
                 }
 
-                return big;
+                return ToBitmap(big, b, b);
             }
         }
 
