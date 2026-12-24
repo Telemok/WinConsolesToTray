@@ -93,6 +93,23 @@ namespace WinConsolesToTray
             this.btnMakeRegFiles = new System.Windows.Forms.Button();
             this.lnkRegFolder = new System.Windows.Forms.LinkLabel();
             this.lblRegFilesInfo = new System.Windows.Forms.Label();
+            this.tabPageCommunity = new System.Windows.Forms.TabPage();
+            this.ctxCommunity = new System.Windows.Forms.ContextMenuStrip(this.components);
+            this.tsmiCommunityUrl = new System.Windows.Forms.ToolStripMenuItem();
+            this.tsmiCommunityCopy = new System.Windows.Forms.ToolStripMenuItem();
+            this.tsmiCommunityOpen = new System.Windows.Forms.ToolStripMenuItem();
+            this.toolTipCommunity = new System.Windows.Forms.ToolTip(this.components);
+            this.lblCommunityIntro = new System.Windows.Forms.Label();
+            this.lnkPatreon = new System.Windows.Forms.LinkLabel();
+            this.lblPatreon = new System.Windows.Forms.Label();
+            this.lnkTelegram = new System.Windows.Forms.LinkLabel();
+            this.lblTelegram = new System.Windows.Forms.Label();
+            this.lnkWhatsApp = new System.Windows.Forms.LinkLabel();
+            this.lblWhatsApp = new System.Windows.Forms.Label();
+            this.lnkReleases = new System.Windows.Forms.LinkLabel();
+            this.lblReleases = new System.Windows.Forms.Label();
+            this.lnkDiscussions = new System.Windows.Forms.LinkLabel();
+            this.lblDiscussions = new System.Windows.Forms.Label();
             this.tabPageLicense = new System.Windows.Forms.TabPage();
             this.lblLicenseTitle = new System.Windows.Forms.Label();
             this.lnkLicense = new System.Windows.Forms.LinkLabel();
@@ -112,6 +129,8 @@ namespace WinConsolesToTray
             this.tabPageExplorer.SuspendLayout();
             this.grpMenuRegistry.SuspendLayout();
             this.grpMenuRegFiles.SuspendLayout();
+            this.tabPageCommunity.SuspendLayout();
+            this.ctxCommunity.SuspendLayout();
             this.tabPageLicense.SuspendLayout();
             this.tabPageAbout.SuspendLayout();
             this.SuspendLayout();
@@ -121,6 +140,7 @@ namespace WinConsolesToTray
             this.tabMain.Controls.Add(this.tabPageApps);
             this.tabMain.Controls.Add(this.tabPageSettings);
             this.tabMain.Controls.Add(this.tabPageExplorer);
+            this.tabMain.Controls.Add(this.tabPageCommunity);
             this.tabMain.Controls.Add(this.tabPageLicense);
             this.tabMain.Controls.Add(this.tabPageAbout);
             this.tabMain.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -706,6 +726,193 @@ namespace WinConsolesToTray
             this.lblRegFilesInfo.Text = "1 = right-click menu, 2 = Shift+right-click menu, 3 = remove. They are written to %TEMP%\\Telemok\\WinConsolesToTray " +
     "and deleted when WinConsolesToTray exits; copy them elsewhere to keep them.";
             //
+            // tabPageCommunity
+            //
+            this.tabPageCommunity.Controls.Add(this.lblCommunityIntro);
+            this.tabPageCommunity.Controls.Add(this.lnkPatreon);
+            this.tabPageCommunity.Controls.Add(this.lblPatreon);
+            this.tabPageCommunity.Controls.Add(this.lnkTelegram);
+            this.tabPageCommunity.Controls.Add(this.lblTelegram);
+            this.tabPageCommunity.Controls.Add(this.lnkWhatsApp);
+            this.tabPageCommunity.Controls.Add(this.lblWhatsApp);
+            this.tabPageCommunity.Controls.Add(this.lnkReleases);
+            this.tabPageCommunity.Controls.Add(this.lblReleases);
+            this.tabPageCommunity.Controls.Add(this.lnkDiscussions);
+            this.tabPageCommunity.Controls.Add(this.lblDiscussions);
+            this.tabPageCommunity.AutoScroll = true;
+            this.tabPageCommunity.Location = new System.Drawing.Point(4, 24);
+            this.tabPageCommunity.Name = "tabPageCommunity";
+            this.tabPageCommunity.Padding = new System.Windows.Forms.Padding(12);
+            this.tabPageCommunity.Size = new System.Drawing.Size(876, 447);
+            this.tabPageCommunity.TabIndex = 5;
+            this.tabPageCommunity.Text = "Donate & community";
+            this.tabPageCommunity.UseVisualStyleBackColor = true;
+            this.tabPageCommunity.Resize += new System.EventHandler(this.tabPageCommunity_Resize);
+            //
+            // ctxCommunity
+            //
+            this.ctxCommunity.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            this.tsmiCommunityUrl,
+            this.tsmiCommunityCopy,
+            this.tsmiCommunityOpen});
+            this.ctxCommunity.Name = "ctxCommunity";
+            this.ctxCommunity.Size = new System.Drawing.Size(220, 70);
+            this.ctxCommunity.Opening += new System.ComponentModel.CancelEventHandler(this.ctxCommunity_Opening);
+            //
+            // tsmiCommunityUrl
+            //
+            this.tsmiCommunityUrl.Enabled = false;
+            this.tsmiCommunityUrl.Name = "tsmiCommunityUrl";
+            this.tsmiCommunityUrl.Size = new System.Drawing.Size(219, 22);
+            this.tsmiCommunityUrl.Text = "https://";
+            //
+            // tsmiCommunityCopy
+            //
+            this.tsmiCommunityCopy.Name = "tsmiCommunityCopy";
+            this.tsmiCommunityCopy.Size = new System.Drawing.Size(219, 22);
+            this.tsmiCommunityCopy.Text = "Copy to clipboard";
+            this.tsmiCommunityCopy.Click += new System.EventHandler(this.tsmiCommunityCopy_Click);
+            //
+            // tsmiCommunityOpen
+            //
+            this.tsmiCommunityOpen.Name = "tsmiCommunityOpen";
+            this.tsmiCommunityOpen.Size = new System.Drawing.Size(219, 22);
+            this.tsmiCommunityOpen.Text = "Open in system browser";
+            this.tsmiCommunityOpen.Click += new System.EventHandler(this.tsmiCommunityOpen_Click);
+            //
+            // toolTipCommunity
+            //
+            this.toolTipCommunity.AutoPopDelay = 15000;
+            //
+            // lblCommunityIntro
+            //
+            this.lblCommunityIntro.AutoSize = true;
+            this.lblCommunityIntro.Location = new System.Drawing.Point(16, 16);
+            this.lblCommunityIntro.Name = "lblCommunityIntro";
+            this.lblCommunityIntro.Size = new System.Drawing.Size(560, 15);
+            this.lblCommunityIntro.TabIndex = 0;
+            this.lblCommunityIntro.Text = "WinConsolesToTray is free. If it saves you time, you can support it, or come and talk about it:";
+            //
+            // lnkPatreon
+            //
+            this.lnkPatreon.AutoSize = true;
+            this.lnkPatreon.ContextMenuStrip = this.ctxCommunity;
+            this.lnkPatreon.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Bold);
+            this.lnkPatreon.Location = new System.Drawing.Point(16, 52);
+            this.lnkPatreon.Name = "lnkPatreon";
+            this.lnkPatreon.Size = new System.Drawing.Size(250, 17);
+            this.lnkPatreon.TabIndex = 1;
+            this.lnkPatreon.TabStop = true;
+            this.lnkPatreon.Tag = "https://www.patreon.com/Telemok/posts/winconsolestotra-179232640";
+            this.lnkPatreon.Text = "Patreon - support the development";
+            this.lnkPatreon.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lnkCommunity_LinkClicked);
+            //
+            // lblPatreon
+            //
+            this.lblPatreon.AutoSize = true;
+            this.lblPatreon.ForeColor = System.Drawing.SystemColors.GrayText;
+            this.lblPatreon.Location = new System.Drawing.Point(32, 73);
+            this.lblPatreon.Name = "lblPatreon";
+            this.lblPatreon.Size = new System.Drawing.Size(500, 15);
+            this.lblPatreon.TabIndex = 2;
+            this.lblPatreon.Text = "Donate to keep the app free and growing; news about new versions and plans.";
+            //
+            // lnkTelegram
+            //
+            this.lnkTelegram.AutoSize = true;
+            this.lnkTelegram.ContextMenuStrip = this.ctxCommunity;
+            this.lnkTelegram.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Bold);
+            this.lnkTelegram.Location = new System.Drawing.Point(16, 114);
+            this.lnkTelegram.Name = "lnkTelegram";
+            this.lnkTelegram.Size = new System.Drawing.Size(250, 17);
+            this.lnkTelegram.TabIndex = 3;
+            this.lnkTelegram.TabStop = true;
+            this.lnkTelegram.Tag = "https://t.me/github_Telemok_WinConsolesToTray";
+            this.lnkTelegram.Text = "Telegram group";
+            this.lnkTelegram.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lnkCommunity_LinkClicked);
+            //
+            // lblTelegram
+            //
+            this.lblTelegram.AutoSize = true;
+            this.lblTelegram.ForeColor = System.Drawing.SystemColors.GrayText;
+            this.lblTelegram.Location = new System.Drawing.Point(32, 135);
+            this.lblTelegram.Name = "lblTelegram";
+            this.lblTelegram.Size = new System.Drawing.Size(500, 15);
+            this.lblTelegram.TabIndex = 4;
+            this.lblTelegram.Text = "Chat with the author and other users: questions, ideas, bug reports.";
+            //
+            // lnkWhatsApp
+            //
+            this.lnkWhatsApp.AutoSize = true;
+            this.lnkWhatsApp.ContextMenuStrip = this.ctxCommunity;
+            this.lnkWhatsApp.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Bold);
+            this.lnkWhatsApp.Location = new System.Drawing.Point(16, 176);
+            this.lnkWhatsApp.Name = "lnkWhatsApp";
+            this.lnkWhatsApp.Size = new System.Drawing.Size(250, 17);
+            this.lnkWhatsApp.TabIndex = 5;
+            this.lnkWhatsApp.TabStop = true;
+            this.lnkWhatsApp.Tag = "https://chat.whatsapp.com/Kt3l7OhCXlgCP8ul8DUUph";
+            this.lnkWhatsApp.Text = "WhatsApp group";
+            this.lnkWhatsApp.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lnkCommunity_LinkClicked);
+            //
+            // lblWhatsApp
+            //
+            this.lblWhatsApp.AutoSize = true;
+            this.lblWhatsApp.ForeColor = System.Drawing.SystemColors.GrayText;
+            this.lblWhatsApp.Location = new System.Drawing.Point(32, 197);
+            this.lblWhatsApp.Name = "lblWhatsApp";
+            this.lblWhatsApp.Size = new System.Drawing.Size(500, 15);
+            this.lblWhatsApp.TabIndex = 6;
+            this.lblWhatsApp.Text = "The same community in WhatsApp: talk, ask for help, report bugs.";
+            //
+            // lnkReleases
+            //
+            this.lnkReleases.AutoSize = true;
+            this.lnkReleases.ContextMenuStrip = this.ctxCommunity;
+            this.lnkReleases.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Bold);
+            this.lnkReleases.Location = new System.Drawing.Point(16, 238);
+            this.lnkReleases.Name = "lnkReleases";
+            this.lnkReleases.Size = new System.Drawing.Size(250, 17);
+            this.lnkReleases.TabIndex = 7;
+            this.lnkReleases.TabStop = true;
+            this.lnkReleases.Tag = "https://github.com/Telemok/WinConsolesToTray/releases";
+            this.lnkReleases.Text = "GitHub Releases";
+            this.lnkReleases.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lnkCommunity_LinkClicked);
+            //
+            // lblReleases
+            //
+            this.lblReleases.AutoSize = true;
+            this.lblReleases.ForeColor = System.Drawing.SystemColors.GrayText;
+            this.lblReleases.Location = new System.Drawing.Point(32, 259);
+            this.lblReleases.Name = "lblReleases";
+            this.lblReleases.Size = new System.Drawing.Size(500, 15);
+            this.lblReleases.TabIndex = 8;
+            this.lblReleases.Text = "Download the latest version and read what changed in each release.";
+            //
+            // lnkDiscussions
+            //
+            this.lnkDiscussions.AutoSize = true;
+            this.lnkDiscussions.ContextMenuStrip = this.ctxCommunity;
+            this.lnkDiscussions.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Bold);
+            this.lnkDiscussions.Location = new System.Drawing.Point(16, 300);
+            this.lnkDiscussions.Name = "lnkDiscussions";
+            this.lnkDiscussions.Size = new System.Drawing.Size(250, 17);
+            this.lnkDiscussions.TabIndex = 9;
+            this.lnkDiscussions.TabStop = true;
+            this.lnkDiscussions.Tag = "https://github.com/Telemok/WinConsolesToTray/discussions";
+            this.lnkDiscussions.Text = "GitHub Discussions";
+            this.lnkDiscussions.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lnkCommunity_LinkClicked);
+            //
+            // lblDiscussions
+            //
+            this.lblDiscussions.AutoSize = true;
+            this.lblDiscussions.ForeColor = System.Drawing.SystemColors.GrayText;
+            this.lblDiscussions.Location = new System.Drawing.Point(32, 321);
+            this.lblDiscussions.Name = "lblDiscussions";
+            this.lblDiscussions.Size = new System.Drawing.Size(500, 15);
+            this.lblDiscussions.TabIndex = 10;
+            this.lblDiscussions.Text = "Public questions, feature ideas and bug reports that everyone can find later.";
+            //
             // tabPageLicense
             //
             this.tabPageLicense.Controls.Add(this.lblLicenseTitle);
@@ -768,6 +975,8 @@ namespace WinConsolesToTray
             this.tabPageAbout.TabIndex = 4;
             this.tabPageAbout.Text = "About";
             this.tabPageAbout.UseVisualStyleBackColor = true;
+            this.tabPageAbout.AutoScroll = true;
+            this.tabPageAbout.Resize += new System.EventHandler(this.tabPageAbout_Resize);
             //
             // lblAppName
             //
@@ -791,20 +1000,17 @@ namespace WinConsolesToTray
             //
             // lblAbout
             //
-            this.lblAbout.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
-            | System.Windows.Forms.AnchorStyles.Right)));
             this.lblAbout.Location = new System.Drawing.Point(15, 74);
             this.lblAbout.Name = "lblAbout";
             this.lblAbout.Size = new System.Drawing.Size(846, 250);
             this.lblAbout.TabIndex = 2;
             this.lblAbout.Text = "Runs your console apps (.bat, .ps1, .exe) hidden, with one tray icon per app.\r\n\r\n" +
+    "\u2022  Small and light: the app is under 2 MB. With no consoles running it uses under 25 MB of RAM and almost no CPU in the background.\r\n" +
     "\u2022  No spying: nothing about you or your computer is collected.\r\n" +
     "\u2022  No hidden logging: the only logs are the console output logs, kept on your PC in the settings folder.\r\n" +
-    "\u2022  No internet: the app itself never connects to the internet (your console apps may). Web tabs load only\r\n" +
-    "     the pages you open (Microsoft Edge WebView2 engine; it follows your Windows/Edge diagnostic settings).\r\n" +
+    "\u2022  No internet: the app itself never connects to the internet (your console apps may). Web tabs load only the pages you open (Microsoft Edge WebView2 engine; it follows your Windows/Edge diagnostic settings).\r\n" +
     "\u2022  No telemetry, no update checks, no ads.\r\n" +
-    "\u2022  Nothing keeps running after you exit: exiting stops the app and every app it started.\r\n" +
-    "     (Closing this window only hides it to the tray. It starts with Windows only if you turn that on.)\r\n" +
+    "\u2022  Nothing keeps running after you exit: exiting stops the app and every app it started. (Closing this window only hides it to the tray. It starts with Windows only if you turn that on.)\r\n" +
     "\u2022  Free to use at home and at work (MIT License).\r\n" +
     "\u2022  No warranty: provided \"as is\".";
             //
@@ -849,6 +1055,9 @@ namespace WinConsolesToTray
             this.tabPageExplorer.ResumeLayout(false);
             this.grpMenuRegistry.ResumeLayout(false);
             this.grpMenuRegFiles.ResumeLayout(false);
+            this.ctxCommunity.ResumeLayout(false);
+            this.tabPageCommunity.ResumeLayout(false);
+            this.tabPageCommunity.PerformLayout();
             this.tabPageLicense.ResumeLayout(false);
             this.tabPageLicense.PerformLayout();
             this.tabPageAbout.ResumeLayout(false);
@@ -918,6 +1127,23 @@ namespace WinConsolesToTray
         private System.Windows.Forms.Button btnMakeRegFiles;
         private System.Windows.Forms.LinkLabel lnkRegFolder;
         private System.Windows.Forms.Label lblRegFilesInfo;
+        private System.Windows.Forms.TabPage tabPageCommunity;
+        private System.Windows.Forms.Label lblCommunityIntro;
+        private System.Windows.Forms.ContextMenuStrip ctxCommunity;
+        private System.Windows.Forms.ToolStripMenuItem tsmiCommunityUrl;
+        private System.Windows.Forms.ToolStripMenuItem tsmiCommunityCopy;
+        private System.Windows.Forms.ToolStripMenuItem tsmiCommunityOpen;
+        private System.Windows.Forms.ToolTip toolTipCommunity;
+        private System.Windows.Forms.LinkLabel lnkPatreon;
+        private System.Windows.Forms.Label lblPatreon;
+        private System.Windows.Forms.LinkLabel lnkTelegram;
+        private System.Windows.Forms.Label lblTelegram;
+        private System.Windows.Forms.LinkLabel lnkWhatsApp;
+        private System.Windows.Forms.Label lblWhatsApp;
+        private System.Windows.Forms.LinkLabel lnkReleases;
+        private System.Windows.Forms.Label lblReleases;
+        private System.Windows.Forms.LinkLabel lnkDiscussions;
+        private System.Windows.Forms.Label lblDiscussions;
         private System.Windows.Forms.TabPage tabPageLicense;
         private System.Windows.Forms.Label lblLicenseTitle;
         private System.Windows.Forms.LinkLabel lnkLicense;

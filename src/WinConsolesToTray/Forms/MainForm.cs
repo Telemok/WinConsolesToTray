@@ -34,6 +34,14 @@ namespace WinConsolesToTray
             int plus = version.IndexOf('+');
             lblVersion.Text = "Version " + (plus > 0 ? version.Substring(0, plus) : version);
             txtLicense.Text = LicenseText.Mit;
+            foreach (LinkLabel link in CommunityLinks)
+            {
+                toolTipCommunity.SetToolTip(link, (string)link.Tag + "\nClick: open in the browser. Right-click: more actions.");
+            }
+
+            LayoutCommunityTab();
+            LayoutAboutTab();
+
             _closeHold = new CloseButtonHold(this, Color.FromArgb(210, 40, 40), Hide, () => _context.ExitApplication(false));
         }
 
@@ -576,6 +584,107 @@ namespace WinConsolesToTray
         private void lnkLicense_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
             ButtonActions.Open(LicenseText.Url);
+        }
+
+        private LinkLabel[] CommunityLinks
+        {
+            get { return new[] { lnkPatreon, lnkTelegram, lnkWhatsApp, lnkReleases, lnkDiscussions }; }
+        }
+
+        private Label[] CommunityLabels
+        {
+            get { return new[] { lblPatreon, lblTelegram, lblWhatsApp, lblReleases, lblDiscussions }; }
+        }
+
+        /// <summary>Donate &amp; community tab: every link keeps its address in Tag. Left click opens it in the browser.</summary>
+        private void lnkCommunity_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            if (e.Button != MouseButtons.Left)
+            {
+                return;
+            }
+
+            string url = ((Control)sender).Tag as string;
+            if (!string.IsNullOrEmpty(url))
+            {
+                ButtonActions.Open(url);
+            }
+        }
+
+        private string _communityMenuUrl;
+
+        private void ctxCommunity_Opening(object sender, System.ComponentModel.CancelEventArgs e)
+        {
+            Control source = ctxCommunity.SourceControl;
+            _communityMenuUrl = source != null ? source.Tag as string : null;
+            if (string.IsNullOrEmpty(_communityMenuUrl))
+            {
+                e.Cancel = true;
+                return;
+            }
+
+            tsmiCommunityUrl.Text = _communityMenuUrl;
+        }
+
+        private void tsmiCommunityCopy_Click(object sender, EventArgs e)
+        {
+            ButtonActions.CopyText(_communityMenuUrl);
+        }
+
+        private void tsmiCommunityOpen_Click(object sender, EventArgs e)
+        {
+            ButtonActions.Open(_communityMenuUrl);
+        }
+
+        /// <summary>
+        /// Lays the tab out from top to bottom: the descriptions wrap at word boundaries to the tab's width,
+        /// and the tab scrolls vertically when the window is too low.
+        /// </summary>
+        private void tabPageCommunity_Resize(object sender, EventArgs e)
+        {
+            LayoutCommunityTab();
+        }
+
+        private void LayoutCommunityTab()
+        {
+            TabPage page = tabPageCommunity;
+            int left = lblCommunityIntro.Left;
+            int width = Math.Max(150, page.ClientSize.Width - left - SystemInformation.VerticalScrollBarWidth - 8);
+            int y = page.AutoScrollPosition.Y + 16;
+            y = PlaceWrapped(lblCommunityIntro, y, width) + 20;
+            LinkLabel[] links = CommunityLinks;
+            Label[] labels = CommunityLabels;
+            for (int i = 0; i < links.Length; i++)
+            {
+                y = PlaceWrapped(links[i], y, width) + 4;
+                y = PlaceWrapped(labels[i], y, Math.Max(100, width - (labels[i].Left - left))) + 22;
+            }
+        }
+
+        private void tabPageAbout_Resize(object sender, EventArgs e)
+        {
+            LayoutAboutTab();
+        }
+
+        /// <summary>About tab: the text wraps to the tab's width, the GitHub link goes under it, and the tab scrolls when needed.</summary>
+        private void LayoutAboutTab()
+        {
+            TabPage page = tabPageAbout;
+            int width = Math.Max(150, page.ClientSize.Width - lblAbout.Left - SystemInformation.VerticalScrollBarWidth - 8);
+            int y = page.AutoScrollPosition.Y;
+            lblAppName.Top = y + 12;
+            lblVersion.Top = lblAppName.Bottom + 4;
+            y = PlaceWrapped(lblAbout, lblVersion.Bottom + 13, width) + 10;
+            lnkGitHub.Top = y;
+        }
+
+        /// <summary>Gives a label the height its text needs when wrapped at word boundaries to <paramref name="width"/>.</summary>
+        private static int PlaceWrapped(Label label, int top, int width)
+        {
+            label.AutoSize = false;
+            Size need = label.GetPreferredSize(new Size(width, 0));
+            label.Bounds = new Rectangle(label.Left, top, Math.Min(width, need.Width), need.Height);
+            return label.Bottom;
         }
 
         private void lnkGitHub_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
