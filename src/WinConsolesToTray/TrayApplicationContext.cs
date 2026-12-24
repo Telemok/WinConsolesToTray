@@ -275,9 +275,24 @@ namespace WinConsolesToTray
         public void MoveApp(ConsoleRunner runner, int delta)
         {
             AppEntry entry = Find(runner);
+            if (entry != null)
+            {
+                MoveAppTo(runner, _entries.IndexOf(entry) + delta);
+            }
+        }
+
+        /// <summary>Moves an app to a position in the list (clamped to the first/last place).</summary>
+        public void MoveAppTo(ConsoleRunner runner, int index)
+        {
+            AppEntry entry = Find(runner);
+            if (entry == null)
+            {
+                return;
+            }
+
             int i = _entries.IndexOf(entry);
-            int j = i + delta;
-            if (entry == null || j < 0 || j >= _entries.Count)
+            int j = Math.Max(0, Math.Min(_entries.Count - 1, index));
+            if (i == j)
             {
                 return;
             }
@@ -288,20 +303,47 @@ namespace WinConsolesToTray
             _settings.Apps.Insert(j, runner.Config);
             SaveSettings();
 
-            ReorderIcons();
-        }
-
-        /// <summary>Tray icons appear in the order they were shown, so hide and show them all again.</summary>
-        private void ReorderIcons()
-        {
-            foreach (AppEntry e in _entries)
+            // Fast clicks on Move up/down: re-add the tray icons once, after the clicks stop.
+            _reorderFrom = Math.Min(_reorderFrom, Math.Min(i, j));
+            if (_reorderTimer == null)
             {
-                e.Icon.Visible = false;
+                _reorderTimer = new System.Windows.Forms.Timer { Interval = 700 };
+                _reorderTimer.Tick += (s, e) =>
+                {
+                    _reorderTimer.Stop();
+                    int from = _reorderFrom;
+                    _reorderFrom = int.MaxValue;
+                    ReorderIcons(from);
+                };
             }
 
-            foreach (AppEntry e in _entries)
+            _reorderTimer.Stop();
+            _reorderTimer.Start();
+        }
+
+        private System.Windows.Forms.Timer _reorderTimer;
+        private int _reorderFrom = int.MaxValue;
+
+        private void ReorderIcons()
+        {
+            ReorderIcons(0);
+        }
+
+        /// <summary>
+        /// Tray icons appear in the order they were shown, so hide and show again the icons
+        /// from the first moved position to the end. Icons before it are not touched.
+        /// </summary>
+        private void ReorderIcons(int from)
+        {
+            from = Math.Max(0, from);
+            for (int k = from; k < _entries.Count; k++)
             {
-                e.Icon.Visible = ShouldShowIcon(e.Runner);
+                _entries[k].Icon.Visible = false;
+            }
+
+            for (int k = from; k < _entries.Count; k++)
+            {
+                _entries[k].Icon.Visible = ShouldShowIcon(_entries[k].Runner);
             }
         }
 

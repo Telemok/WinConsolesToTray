@@ -256,19 +256,21 @@ namespace WinConsolesToTray
             // tsbUp
             //
             this.tsbUp.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+            this.tsbUp.AutoSize = false;
             this.tsbUp.Name = "tsbUp";
-            this.tsbUp.Size = new System.Drawing.Size(23, 22);
+            this.tsbUp.Size = new System.Drawing.Size(30, 22);
             this.tsbUp.Text = "▲";
-            this.tsbUp.ToolTipText = "Move up (also changes the order of tray icons)";
+            this.tsbUp.ToolTipText = "Move up (also changes the order of tray icons). Shift: to the top";
             this.tsbUp.Click += new System.EventHandler(this.tsbUp_Click);
             //
             // tsbDown
             //
             this.tsbDown.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+            this.tsbDown.AutoSize = false;
             this.tsbDown.Name = "tsbDown";
-            this.tsbDown.Size = new System.Drawing.Size(23, 22);
+            this.tsbDown.Size = new System.Drawing.Size(30, 22);
             this.tsbDown.Text = "▼";
-            this.tsbDown.ToolTipText = "Move down";
+            this.tsbDown.ToolTipText = "Move down. Shift: to the bottom";
             this.tsbDown.Click += new System.EventHandler(this.tsbDown_Click);
             //
             // toolStripSeparator3
@@ -828,6 +830,7 @@ namespace WinConsolesToTray
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "WinConsolesToTray";
             this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.MainForm_FormClosing);
+            this.KeyPreview = true;
             this.Activated += new System.EventHandler(this.MainForm_Activated);
             this.VisibleChanged += new System.EventHandler(this.MainForm_VisibleChanged);
             this.tabMain.ResumeLayout(false);

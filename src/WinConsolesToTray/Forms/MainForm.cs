@@ -161,6 +161,7 @@ namespace WinConsolesToTray
             }
 
             UpdateButtons();
+            UpdateMoveButtons();
         }
 
         private static string CommandColumn(AppConfig c)
@@ -443,15 +444,21 @@ namespace WinConsolesToTray
 
         private void tsbUp_Click(object sender, EventArgs e)
         {
-            MoveSelected(-1);
+            MoveSelected(-1, ShiftDown);
         }
 
         private void tsbDown_Click(object sender, EventArgs e)
         {
-            MoveSelected(1);
+            MoveSelected(1, ShiftDown);
         }
 
-        private void MoveSelected(int delta)
+        private static bool ShiftDown
+        {
+            get { return (Control.ModifierKeys & Keys.Shift) == Keys.Shift; }
+        }
+
+        /// <param name="toEnd">Shift held: move to the top / to the bottom.</param>
+        private void MoveSelected(int delta, bool toEnd)
         {
             ConsoleRunner r = Selected;
             if (r == null)
@@ -459,10 +466,54 @@ namespace WinConsolesToTray
                 return;
             }
 
-            _context.MoveApp(r, delta);
-            _imageKeys = null;
+            if (toEnd)
+            {
+                _context.MoveAppTo(r, delta < 0 ? 0 : int.MaxValue);
+            }
+            else
+            {
+                _context.MoveApp(r, delta);
+            }
+
+            // only the rows whose icon changed are redrawn (see UpdateImages)
             RefreshList();
             SelectRunner(r);
+        }
+
+        private bool _moveToEndShown;
+
+        /// <summary>While Shift is held, ▲/▼ become "move to top" / "move to bottom".</summary>
+        private void UpdateMoveButtons()
+        {
+            bool shift = ShiftDown && ContainsFocus;
+            if (shift == _moveToEndShown)
+            {
+                return;
+            }
+
+            _moveToEndShown = shift;
+            tsbUp.Text = shift ? "▲▲" : "▲";
+            tsbDown.Text = shift ? "▼▼" : "▼";
+            tsbUp.ToolTipText = shift ? "Move to the top (Shift)" : "Move up (also changes the order of tray icons). Shift: to the top";
+            tsbDown.ToolTipText = shift ? "Move to the bottom (Shift)" : "Move down. Shift: to the bottom";
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            UpdateMoveButtons();
+        }
+
+        protected override void OnKeyUp(KeyEventArgs e)
+        {
+            base.OnKeyUp(e);
+            UpdateMoveButtons();
+        }
+
+        protected override void OnDeactivate(EventArgs e)
+        {
+            base.OnDeactivate(e);
+            UpdateMoveButtons();
         }
 
         private void tsbStartAll_HoldCompleted(object sender, EventArgs e)
