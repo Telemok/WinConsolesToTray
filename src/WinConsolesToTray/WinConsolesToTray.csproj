@@ -28,6 +28,11 @@ SPDX-License-Identifier: MIT
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- web tabs in the console window: Microsoft Edge WebView2 (the engine itself comes with Windows) -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Include="..\..\examples\**\*.*">
       <Link>examples\%(RecursiveDir)%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

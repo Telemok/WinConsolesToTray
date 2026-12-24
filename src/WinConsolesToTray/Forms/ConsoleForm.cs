@@ -78,6 +78,8 @@ namespace WinConsolesToTray
                 _closeHold = null;
             }
 
+            CloseAllWebTabs();
+
             if (_runner != null)
             {
                 _runner.OutputReceived -= Runner_OutputReceived;
@@ -268,6 +270,7 @@ namespace WinConsolesToTray
             _updatingShell = false;
 
             UpdateButtons();
+            SyncLinkTabs();
             UpdateFolderWarning();
             UpdateHistory();
         }
@@ -306,11 +309,11 @@ namespace WinConsolesToTray
             }
         }
 
-        /// <summary>Custom buttons, text boxes and detected links above the output.</summary>
+        /// <summary>Custom buttons and text boxes above the output (found links are tabs, see SyncLinkTabs).</summary>
         private void UpdateButtons()
         {
             ScriptDirectives d = _runner.Directives;
-            string key = d.Buttons.Count + "|" + d.TextBoxes.Count + "|" + string.Join(" ", new System.Collections.Generic.List<string>(_runner.DetectedUrls).ToArray());
+            string key = d.Buttons.Count + "|" + d.TextBoxes.Count;
             foreach (ButtonSpec b in d.Buttons)
             {
                 key += "|" + b.Caption + b.Action + b.Value;
@@ -361,36 +364,236 @@ namespace WinConsolesToTray
                 panelButtons.Controls.Add(copy);
             }
 
-            foreach (string u in _runner.DetectedUrls)
-            {
-                string url = u;
-                bool openable = ButtonActions.CanOpen(url);
-                var link = new LinkLabel { Text = url, AutoSize = true, Margin = new Padding(6, 9, 6, 3) };
-                link.LinkClicked += (s, e) =>
-                {
-                    if (openable)
-                    {
-                        ButtonActions.Open(url);
-                    }
-                    else
-                    {
-                        ButtonActions.CopyText(url);
-                        lblInfo.Text = "Copied: " + url;
-                    }
-                };
-                var menu = new ContextMenuStrip();
-                if (openable)
-                {
-                    menu.Items.Add("Open", null, (s, e) => ButtonActions.Open(url));
-                }
-
-                menu.Items.Add("Copy", null, (s, e) => ButtonActions.CopyText(url));
-                link.ContextMenuStrip = menu;
-                panelButtons.Controls.Add(link);
-            }
-
             panelButtons.Visible = panelButtons.Controls.Count > 0;
             panelButtons.ResumeLayout(true);
+        }
+
+        // =====================================================================
+        // Link tabs: every link found in the output gets a tab after "Console".
+        // A tab is only a placeholder (no web view, no memory) until it is opened.
+        // =====================================================================
+
+        private readonly List<LinkTabPage> _linkTabs = new List<LinkTabPage>();
+
+        /// <summary>The whole link as the tab caption (only very long links are shortened).</summary>
+        private static string TabTitle(string url)
+        {
+            return url.Length > 64 ? url.Substring(0, 63) + "\u2026" : url;
+        }
+
+        /// <summary>Adds tabs for new links and removes unopened tabs whose link is gone (new run, "Clear list").</summary>
+        private void SyncLinkTabs()
+        {
+            var urls = new List<string>(_runner.DetectedUrls);
+            foreach (string url in urls)
+            {
+                if (!_linkTabs.Exists(t => !t.IsCopy && t.Url == url))
+                {
+                    AddLinkTab(url, false);
+                }
+            }
+
+            foreach (LinkTabPage tab in _linkTabs.ToArray())
+            {
+                if (!tab.IsCopy && !tab.IsLoaded && !urls.Contains(tab.Url))
+                {
+                    RemoveLinkTab(tab);
+                }
+            }
+
+            UpdateLinkTabStates();
+        }
+
+        private LinkTabPage AddLinkTab(string url, bool isCopy)
+        {
+            var tab = new LinkTabPage(url, isCopy) { Text = TabTitle(url), ToolTipText = url };
+            var placeholder = new LinkTabPanel { Dock = DockStyle.Fill, Url = url };
+            placeholder.CopyClicked += (s, e) => ButtonActions.CopyText(tab.Url);
+            placeholder.OpenHereClicked += (s, e) => OpenHere(tab);
+            placeholder.OpenNewTabClicked += (s, e) => OpenInNewTab(tab.Url);
+            placeholder.OpenSystemClicked += (s, e) => ButtonActions.Open(tab.Url);
+            tab.Placeholder = placeholder;
+            tab.Controls.Add(placeholder);
+
+            // copies go right after the last tab of the same link
+            int index = tabsMain.TabPages.Count;
+            for (int i = tabsMain.TabPages.Count - 1; i > 0; i--)
+            {
+                var other = tabsMain.TabPages[i] as LinkTabPage;
+                if (isCopy && other != null && other.Url == url)
+                {
+                    index = i + 1;
+                    break;
+                }
+            }
+
+            tabsMain.TabPages.Insert(index, tab);
+            _linkTabs.Add(tab);
+            return tab;
+        }
+
+        private void RemoveLinkTab(LinkTabPage tab)
+        {
+            UnloadTab(tab);
+            _linkTabs.Remove(tab);
+            tabsMain.TabPages.Remove(tab);
+            tab.Dispose();
+        }
+
+        /// <summary>"Open in a new tab" is available for a link that is already open in a tab.</summary>
+        private void UpdateLinkTabStates()
+        {
+            foreach (LinkTabPage tab in _linkTabs)
+            {
+                if (tab.Placeholder != null)
+                {
+                    string url = tab.Url;
+                    tab.Placeholder.CanOpenNewTab = _linkTabs.Exists(t => t.IsLoaded && t.Url == url);
+                }
+            }
+
+            tabsMain.Invalidate();
+        }
+
+        /// <summary>Opens the link inside this tab (creates the web view).</summary>
+        private void OpenHere(LinkTabPage tab)
+        {
+            if (!ButtonActions.CanOpen(tab.Url))
+            {
+                return;
+            }
+
+            if (!tab.IsLoaded)
+            {
+                var web = new WebTabPanel { Dock = DockStyle.Fill };
+                web.NewTabRequested += (s, e) => OpenInNewTab(e.Url);
+                web.TitleChanged += (s, e) => tab.ToolTipText = string.IsNullOrEmpty(web.Title) ? tab.Url : web.Title + "\n" + tab.Url;
+                tab.Controls.Remove(tab.Placeholder);
+                tab.Controls.Add(web);
+                tab.Web = web;
+                web.Open(tab.Url);
+            }
+
+            tabsMain.SelectedTab = tab;
+            UpdateLinkTabStates();
+        }
+
+        /// <summary>Opens the link in one more tab (next to its other tabs).</summary>
+        private void OpenInNewTab(string url)
+        {
+            if (string.IsNullOrEmpty(url) || !ButtonActions.CanOpen(url))
+            {
+                return;
+            }
+
+            OpenHere(AddLinkTab(url, true));
+        }
+
+        /// <summary>Frees the tab's web view; the tab becomes a placeholder again.</summary>
+        private void UnloadTab(LinkTabPage tab)
+        {
+            if (!tab.IsLoaded)
+            {
+                return;
+            }
+
+            WebTabPanel web = tab.Web;
+            tab.Web = null;
+            tab.Controls.Remove(web);
+            web.Dispose();
+            if (tab.Placeholder != null && !tab.Placeholder.IsDisposed)
+            {
+                tab.Controls.Add(tab.Placeholder);
+            }
+        }
+
+        private void CloseAllWebTabs()
+        {
+            foreach (LinkTabPage tab in _linkTabs.ToArray())
+            {
+                UnloadTab(tab);
+            }
+        }
+
+        /// <summary>
+        /// ×: an opened link tab closes its page and stays as a grey tab (memory freed);
+        /// an extra copy ("Open in a new tab") is removed. Grey tabs have no ×;
+        /// "Remove link" in the tab's right-click menu removes them.
+        /// </summary>
+        private void CloseLinkTab(LinkTabPage tab)
+        {
+            int index = tabsMain.TabPages.IndexOf(tab);
+            if (tab.IsCopy)
+            {
+                RemoveLinkTab(tab);
+            }
+            else if (tab.IsLoaded)
+            {
+                UnloadTab(tab);
+            }
+            else
+            {
+                return;
+            }
+
+            if (tabsMain.SelectedIndex < 0 && tabsMain.TabPages.Count > 0)
+            {
+                tabsMain.SelectedIndex = Math.Max(0, Math.Min(index, tabsMain.TabPages.Count) - 1);
+            }
+
+            UpdateLinkTabStates();
+        }
+
+        /// <summary>Right-click "Remove link" on a grey tab: forgets the link and removes its tab.</summary>
+        private void RemoveLink(LinkTabPage tab)
+        {
+            _runner.RemoveDetectedUrl(tab.Url);
+            RemoveLinkTab(tab);
+            UpdateLinkTabStates();
+        }
+
+        /// <summary>From the tray menu: show the link's tab and open it inside.</summary>
+        public void OpenLinkInside(string url)
+        {
+            LinkTabPage tab = _linkTabs.Find(t => !t.IsCopy && t.Url == url) ?? AddLinkTab(url, false);
+            OpenHere(tab);
+        }
+
+        private void tabsMain_CloseRequested(object sender, TabCloseEventArgs e)
+        {
+            var tab = e.Page as LinkTabPage;
+            if (tab != null)
+            {
+                CloseLinkTab(tab);
+            }
+        }
+
+        private void tabsMain_TabRightClicked(object sender, TabCloseEventArgs e)
+        {
+            var tab = e.Page as LinkTabPage;
+            if (tab == null)
+            {
+                return;
+            }
+
+            string url = tab.Url;
+            bool openable = ButtonActions.CanOpen(url);
+            var menu = new ContextMenuStrip();
+            menu.Items.Add("Copy link", null, (s, a) => ButtonActions.CopyText(tab.IsLoaded ? tab.Web.CurrentUrl : url));
+            menu.Items.Add(tab.IsLoaded ? "Show" : "Open here", null, (s, a) => OpenHere(tab)).Enabled = openable;
+            menu.Items.Add("Open in a new tab", null, (s, a) => OpenInNewTab(url)).Enabled = openable && _linkTabs.Exists(t => t.IsLoaded && t.Url == url);
+            menu.Items.Add("Open in system browser", null, (s, a) => ButtonActions.Open(tab.IsLoaded ? tab.Web.CurrentUrl : url)).Enabled = openable;
+            menu.Items.Add(new ToolStripSeparator());
+            if (tab.IsCopy || tab.IsLoaded)
+            {
+                menu.Items.Add(tab.IsCopy ? "Close tab" : "Close page (free memory)", null, (s, a) => CloseLinkTab(tab));
+            }
+            else
+            {
+                menu.Items.Add("Remove link", null, (s, a) => RemoveLink(tab));
+            }
+            menu.Closed += (s, a) => BeginInvoke(new Action(menu.Dispose));
+            menu.Show(tabsMain, tabsMain.PointToClient(Cursor.Position));
         }
 
         private void UpdateHistory()

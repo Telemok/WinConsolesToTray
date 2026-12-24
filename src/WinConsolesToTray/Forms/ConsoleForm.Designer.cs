@@ -49,6 +49,8 @@ namespace WinConsolesToTray
             this.tsbLog = new System.Windows.Forms.ToolStripButton();
             this.tsbSettings = new System.Windows.Forms.ToolStripButton();
             this.panelButtons = new System.Windows.Forms.FlowLayoutPanel();
+            this.tabsMain = new WinConsolesToTray.ClosableTabControl();
+            this.tabConsole = new System.Windows.Forms.TabPage();
             this.rtbOutput = new System.Windows.Forms.RichTextBox();
             this.panelWarning = new System.Windows.Forms.Panel();
             this.lblWarning = new System.Windows.Forms.Label();
@@ -64,6 +66,8 @@ namespace WinConsolesToTray
             this.lblPid = new System.Windows.Forms.ToolStripStatusLabel();
             this.lblInfo = new System.Windows.Forms.ToolStripStatusLabel();
             this.toolStrip.SuspendLayout();
+            this.tabsMain.SuspendLayout();
+            this.tabConsole.SuspendLayout();
             this.panelWarning.SuspendLayout();
             this.panelInput.SuspendLayout();
             this.statusStrip.SuspendLayout();
@@ -222,6 +226,29 @@ namespace WinConsolesToTray
             this.panelButtons.Size = new System.Drawing.Size(900, 6);
             this.panelButtons.TabIndex = 1;
             //
+            // tabsMain
+            //
+            this.tabsMain.Controls.Add(this.tabConsole);
+            this.tabsMain.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tabsMain.Location = new System.Drawing.Point(0, 31);
+            this.tabsMain.Name = "tabsMain";
+            this.tabsMain.SelectedIndex = 0;
+            this.tabsMain.ShowToolTips = true;
+            this.tabsMain.Size = new System.Drawing.Size(900, 417);
+            this.tabsMain.TabIndex = 2;
+            this.tabsMain.CloseRequested += new System.EventHandler<WinConsolesToTray.TabCloseEventArgs>(this.tabsMain_CloseRequested);
+            this.tabsMain.TabRightClicked += new System.EventHandler<WinConsolesToTray.TabCloseEventArgs>(this.tabsMain_TabRightClicked);
+            //
+            // tabConsole
+            //
+            this.tabConsole.Controls.Add(this.rtbOutput);
+            this.tabConsole.Location = new System.Drawing.Point(4, 24);
+            this.tabConsole.Name = "tabConsole";
+            this.tabConsole.Size = new System.Drawing.Size(892, 389);
+            this.tabConsole.TabIndex = 0;
+            this.tabConsole.Text = "Console";
+            this.tabConsole.UseVisualStyleBackColor = true;
+            //
             // rtbOutput
             //
             this.rtbOutput.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(12)))), ((int)(((byte)(12)))), ((int)(((byte)(12)))));
@@ -231,11 +258,11 @@ namespace WinConsolesToTray
             this.rtbOutput.Font = new System.Drawing.Font("Consolas", 10F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
             this.rtbOutput.ForeColor = System.Drawing.Color.Gainsboro;
             this.rtbOutput.HideSelection = false;
-            this.rtbOutput.Location = new System.Drawing.Point(0, 31);
+            this.rtbOutput.Location = new System.Drawing.Point(0, 0);
             this.rtbOutput.Name = "rtbOutput";
             this.rtbOutput.ReadOnly = true;
-            this.rtbOutput.Size = new System.Drawing.Size(900, 451);
-            this.rtbOutput.TabIndex = 2;
+            this.rtbOutput.Size = new System.Drawing.Size(892, 389);
+            this.rtbOutput.TabIndex = 0;
             this.rtbOutput.Text = "";
             this.rtbOutput.WordWrap = false;
             this.rtbOutput.LinkClicked += new System.Windows.Forms.LinkClickedEventHandler(this.rtbOutput_LinkClicked);
@@ -381,7 +408,7 @@ namespace WinConsolesToTray
             this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(900, 540);
-            this.Controls.Add(this.rtbOutput);
+            this.Controls.Add(this.tabsMain);
             this.Controls.Add(this.panelButtons);
             this.Controls.Add(this.panelWarning);
             this.Controls.Add(this.panelInput);
@@ -396,6 +423,8 @@ namespace WinConsolesToTray
             this.VisibleChanged += new System.EventHandler(this.ConsoleForm_VisibleChanged);
             this.toolStrip.ResumeLayout(false);
             this.toolStrip.PerformLayout();
+            this.tabsMain.ResumeLayout(false);
+            this.tabConsole.ResumeLayout(false);
             this.panelWarning.ResumeLayout(false);
             this.panelInput.ResumeLayout(false);
             this.statusStrip.ResumeLayout(false);
@@ -423,6 +452,8 @@ namespace WinConsolesToTray
         private System.Windows.Forms.ToolStripButton tsbLog;
         private System.Windows.Forms.ToolStripButton tsbSettings;
         private System.Windows.Forms.FlowLayoutPanel panelButtons;
+        private WinConsolesToTray.ClosableTabControl tabsMain;
+        private System.Windows.Forms.TabPage tabConsole;
         private System.Windows.Forms.RichTextBox rtbOutput;
         private System.Windows.Forms.Panel panelWarning;
         private System.Windows.Forms.Label lblWarning;

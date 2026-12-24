@@ -781,7 +781,12 @@ namespace WinConsolesToTray
                     var sub = new ToolStripMenuItem(url);
                     if (ButtonActions.CanOpen(url))
                     {
-                        sub.DropDownItems.Add(Item("Open", () => ButtonActions.Open(url)));
+                        sub.DropDownItems.Add(Item("Open in a tab of the console window", () =>
+                        {
+                            ShowConsole(entry);
+                            entry.Form.OpenLinkInside(url);
+                        }));
+                        sub.DropDownItems.Add(Item("Open in system browser", () => ButtonActions.Open(url)));
                     }
 
                     sub.DropDownItems.Add(Item("Copy", () => ButtonActions.CopyText(url)));

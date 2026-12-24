@@ -774,7 +774,8 @@ namespace WinConsolesToTray
             this.lblAbout.Text = "Runs your console apps (.bat, .ps1, .exe) hidden, with one tray icon per app.\r\n\r\n" +
     "\u2022  No spying: nothing about you or your computer is collected.\r\n" +
     "\u2022  No hidden logging: the only logs are the console output logs, kept on your PC in the settings folder.\r\n" +
-    "\u2022  No internet: the app itself never connects to the internet (your console apps may).\r\n" +
+    "\u2022  No internet: the app itself never connects to the internet (your console apps may). Web tabs load only\r\n" +
+    "     the pages you open (Microsoft Edge WebView2 engine; it follows your Windows/Edge diagnostic settings).\r\n" +
     "\u2022  No telemetry, no update checks, no ads.\r\n" +
     "\u2022  Nothing keeps running after you exit: exiting stops the app and every app it started.\r\n" +
     "     (Closing this window only hides it to the tray. It starts with Windows only if you turn that on.)\r\n" +

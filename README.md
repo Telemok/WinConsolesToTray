@@ -40,6 +40,7 @@ Left-click an icon to open its console window. Right-click it for the menu: Paus
 - **Fixed-folder consoles**: run tools from a folder that is not in PATH, e.g. `C:\Users\you\AppData\Local\Android\Sdk\platform-tools` for `adb`, `C:\Program Files\PuTTY\` or a Python folder. Check **Fixed-folder console** in the settings (or drop the folder on the manager list), name it e.g. `ADB`, and type `adb devices` in its console. The folder is also put first in PATH for that console only. **Up/Down** in the input box go through the last 255 unique commands, like in cmd. After `cd`, `pushd` or `D:` the console shows a yellow warning: commands typed in another folder are not remembered and history is off until you click **Back to folder**
 - Job objects: when WinConsolesToTray exits (even if it crashes), all its apps and their children are stopped, so no orphans are left behind
 - Manager window with tabs: **Apps**, **Settings**, **License**, **About**. Setting **Open this window when WinConsolesToTray starts** (on by default; off = start in the tray only)
+- **Web tabs** in the console window: every link found in the output becomes a tab next to the always-present **Console** tab. A link tab uses no memory until you open it; then choose **Copy link**, **Open here**, **Open in a new tab** (when it is already open) or **Open in system browser** (buttons on the tab, or right-click its header). Pages use the Microsoft Edge WebView2 engine that comes with Windows, keep running while the window is hidden in the tray, and close with the tab's **×**: the page closes and frees its memory, the tab stays (grey tabs have no ×; right-click → Remove link removes one). Cookies and cache: `%LocalAppData%\WinConsolesToTray\WebView2`
 - **Explorer right-click menu** (tab **Explorer menu**): "Add to WinConsolesToTray" for `.bat`, `.cmd`, `.ps1` files and "Open in WinConsolesToTray (folder console)" for folders and for the empty space inside an open folder, in the normal or only in the Shift+right-click menu. Changed directly in the registry for your user (HKEY_CURRENT_USER, no administrator rights), or as 3 `.reg` files written to `%TEMP%\Telemok\WinConsolesToTray` (deleted when the app exits)
 - Only one copy runs at a time; starting it again (or using the Explorer menu) brings up the running copy
 - Single instance; drag & drop `.bat`/`.ps1`/`.exe` files onto the manager list
@@ -125,7 +126,7 @@ On Windows 11, if hidden windows still show up in Windows Terminal, set *Setting
 
 ## Privacy
 
-No spying, no hidden logging (only the console output logs in the settings folder, on your PC), no internet access by the app itself, no telemetry, no update checks, no ads. Nothing keeps running after you exit: exiting stops the app and every app it started.
+No spying, no hidden logging (only the console output logs in the settings folder, on your PC), no internet access by the app itself (web tabs load only the pages you open, with the Edge WebView2 engine), no telemetry, no update checks, no ads. Nothing keeps running after you exit: exiting stops the app and every app it started.
 
 ## License and support
 

@@ -1233,6 +1233,15 @@ namespace WinConsolesToTray
             }
         }
 
+        /// <summary>Forgets one found link (its tab was closed).</summary>
+        public void RemoveDetectedUrl(string url)
+        {
+            if (_urls.Remove(url))
+            {
+                RaiseStateChanged();
+            }
+        }
+
         public void ClearDetectedUrls()
         {
             _urls.Clear();
