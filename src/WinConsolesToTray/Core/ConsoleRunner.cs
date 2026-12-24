@@ -105,6 +105,11 @@ namespace WinConsolesToTray
 
         public int ActiveProcessCount { get; private set; }
 
+        /// <summary>Private memory of the app and all its child processes, in bytes (updated every ~2 s).</summary>
+        public long MemoryBytes { get; private set; }
+
+        private DateTime _lastMemorySampleUtc;
+
         public int? ExitCode { get; private set; }
 
         public int ProcessId { get; private set; }
@@ -526,6 +531,7 @@ namespace WinConsolesToTray
 
             FlushPendingCr();
             ExitCode = code;
+            MemoryBytes = 0;
             _process = null;
             _stdin = null;
             _paused = false;
@@ -861,6 +867,11 @@ namespace WinConsolesToTray
                 _lastCpuTicks = ticks;
                 _lastCpuSampleUtc = nowUtc;
                 ActiveProcessCount = _job != null ? _job.ActiveProcesses : 1;
+                if ((nowUtc - _lastMemorySampleUtc).TotalMilliseconds >= 1900)
+                {
+                    _lastMemorySampleUtc = nowUtc;
+                    MemoryBytes = MeasureMemory();
+                }
             }
 
             if (!_plan.Captured && !_paused && (nowUtc - _lastScreenReadUtc).TotalMilliseconds >= 1000)
@@ -889,6 +900,28 @@ namespace WinConsolesToTray
             {
                 RaiseStateChanged();
             }
+        }
+
+        private long MeasureMemory()
+        {
+            IEnumerable<int> pids = _job != null ? (IEnumerable<int>)_job.GetProcessIds() : new[] { _process.Id };
+            long total = 0;
+            foreach (int pid in pids)
+            {
+                try
+                {
+                    using (Process p = Process.GetProcessById(pid))
+                    {
+                        total += p.PrivateMemorySize64;
+                    }
+                }
+                catch (Exception)
+                {
+                    // exited
+                }
+            }
+
+            return total;
         }
 
         private long CpuTicks()

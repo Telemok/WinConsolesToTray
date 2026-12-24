@@ -24,7 +24,7 @@ Left-click an icon to open its console window. Right-click it for the menu: Paus
 - **Pause / resume** the whole process tree (suspends the processes)
 - **Status**: starting, running, paused, waiting for input, completed (exit 0), failed (exit ≠ 0)
 - **Detects when the app asks for input** (prompt without a newline and no output for 0.7 s), with a notification
-- **CPU load** of the app tree, shown as the icon background, in the tooltip and in the manager
+- **CPU load and RAM** of the app tree, shown as the icon background (CPU), in the tooltip, in the console window's status bar and in the manager; web pages too: each opened web tab shows its page process and the shared Edge engine, and the manager has **Web CPU** / **Web RAM** columns
 - **Custom buttons and text boxes** (open a URL, copy text, run a command, send text to the app)
 - **Links found in the output** (`http://`, `https://`, `ws://`, `wss://`; `0.0.0.0` is turned into `localhost`) get Open/Copy actions automatically (`ws://` links are copied, since Windows cannot open them)
 - **Full console colors**: ANSI colors (16, 256 and true color, bold, inverse) in captured mode, and the real console colors in hidden-window mode

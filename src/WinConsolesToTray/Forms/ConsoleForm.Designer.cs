@@ -64,6 +64,7 @@ namespace WinConsolesToTray
             this.lblState = new System.Windows.Forms.ToolStripStatusLabel();
             this.lblCpu = new System.Windows.Forms.ToolStripStatusLabel();
             this.lblPid = new System.Windows.Forms.ToolStripStatusLabel();
+            this.lblWeb = new System.Windows.Forms.ToolStripStatusLabel();
             this.lblInfo = new System.Windows.Forms.ToolStripStatusLabel();
             this.toolStrip.SuspendLayout();
             this.tabsMain.SuspendLayout();
@@ -365,6 +366,7 @@ namespace WinConsolesToTray
             this.lblState,
             this.lblCpu,
             this.lblPid,
+            this.lblWeb,
             this.lblInfo});
             this.statusStrip.Location = new System.Drawing.Point(0, 518);
             this.statusStrip.Name = "statusStrip";
@@ -384,7 +386,7 @@ namespace WinConsolesToTray
             //
             this.lblCpu.AutoSize = false;
             this.lblCpu.Name = "lblCpu";
-            this.lblCpu.Size = new System.Drawing.Size(90, 17);
+            this.lblCpu.Size = new System.Drawing.Size(150, 17);
             this.lblCpu.Text = "CPU –";
             this.lblCpu.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             //
@@ -395,6 +397,12 @@ namespace WinConsolesToTray
             this.lblPid.Size = new System.Drawing.Size(150, 17);
             this.lblPid.Text = "PID –";
             this.lblPid.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            //
+            // lblWeb
+            //
+            this.lblWeb.Name = "lblWeb";
+            this.lblWeb.Size = new System.Drawing.Size(0, 17);
+            this.lblWeb.ToolTipText = "Web pages open in this window (their own processes)";
             //
             // lblInfo
             //
@@ -467,6 +475,7 @@ namespace WinConsolesToTray
         private System.Windows.Forms.ToolStripStatusLabel lblState;
         private System.Windows.Forms.ToolStripStatusLabel lblCpu;
         private System.Windows.Forms.ToolStripStatusLabel lblPid;
+        private System.Windows.Forms.ToolStripStatusLabel lblWeb;
         private System.Windows.Forms.ToolStripStatusLabel lblInfo;
     }
 }

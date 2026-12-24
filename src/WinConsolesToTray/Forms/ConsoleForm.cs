@@ -250,7 +250,7 @@ namespace WinConsolesToTray
 
             lblState.Text = "● " + _runner.StateText;
             lblState.ForeColor = StatusTextColor(state);
-            lblCpu.Text = running ? "CPU " + _runner.CpuPercent.ToString("0.0") + "%" : "CPU –";
+            lblCpu.Text = running ? "CPU " + _runner.CpuPercent.ToString("0.0") + "% \u00B7 " + (_runner.MemoryBytes / (1024.0 * 1024.0)).ToString("0") + " MB" : "CPU –";
             lblPid.Text = running ? "PID " + _runner.ProcessId + (_runner.ActiveProcessCount > 1 ? "  (" + _runner.ActiveProcessCount + " proc.)" : "") : "PID –";
             string info = _runner.CurrentShell + ", " + (_runner.IsCaptured ? "captured" : "hidden window");
             if (_runner.StartedAt.HasValue)
@@ -550,6 +550,48 @@ namespace WinConsolesToTray
             _runner.RemoveDetectedUrl(tab.Url);
             RemoveLinkTab(tab);
             UpdateLinkTabStates();
+        }
+
+        /// <summary>CPU/RAM of the web pages open in this window (each page process counted once).</summary>
+        public ProcessUsage WebUsage()
+        {
+            var pids = new List<int>();
+            foreach (LinkTabPage tab in _linkTabs)
+            {
+                if (tab.IsLoaded)
+                {
+                    int pid = tab.Web.PageProcessId;
+                    if (pid > 0)
+                    {
+                        pids.Add(pid);
+                    }
+                }
+            }
+
+            return ProcessStats.Get(pids);
+        }
+
+        public bool HasOpenPages
+        {
+            get { return _linkTabs.Exists(t => t.IsLoaded); }
+        }
+
+        /// <summary>After each measurement: tab toolbars and the status bar.</summary>
+        public void UpdateWebStats()
+        {
+            foreach (LinkTabPage tab in _linkTabs)
+            {
+                if (tab.IsLoaded)
+                {
+                    tab.Web.UpdateStats();
+                }
+            }
+
+            string text = HasOpenPages ? "Web: " + WebUsage().Format() : "";
+            if (lblWeb.Text != text)
+            {
+                lblWeb.Text = text;
+            }
         }
 
         /// <summary>From the tray menu: show the link's tab and open it inside.</summary>

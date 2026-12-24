@@ -58,6 +58,9 @@ namespace WinConsolesToTray
             this.colLabel = new System.Windows.Forms.ColumnHeader();
             this.colState = new System.Windows.Forms.ColumnHeader();
             this.colCpu = new System.Windows.Forms.ColumnHeader();
+            this.colRam = new System.Windows.Forms.ColumnHeader();
+            this.colWebCpu = new System.Windows.Forms.ColumnHeader();
+            this.colWebRam = new System.Windows.Forms.ColumnHeader();
             this.colPid = new System.Windows.Forms.ColumnHeader();
             this.colShell = new System.Windows.Forms.ColumnHeader();
             this.colCommand = new System.Windows.Forms.ColumnHeader();
@@ -301,6 +304,9 @@ namespace WinConsolesToTray
             this.colLabel,
             this.colState,
             this.colCpu,
+            this.colRam,
+            this.colWebCpu,
+            this.colWebRam,
             this.colPid,
             this.colShell,
             this.colCommand});
@@ -341,6 +347,24 @@ namespace WinConsolesToTray
             this.colCpu.Text = "CPU";
             this.colCpu.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
             this.colCpu.Width = 60;
+            //
+            // colRam
+            //
+            this.colRam.Text = "RAM";
+            this.colRam.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
+            this.colRam.Width = 70;
+            //
+            // colWebCpu
+            //
+            this.colWebCpu.Text = "Web CPU";
+            this.colWebCpu.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
+            this.colWebCpu.Width = 64;
+            //
+            // colWebRam
+            //
+            this.colWebRam.Text = "Web RAM";
+            this.colWebRam.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
+            this.colWebRam.Width = 70;
             //
             // colPid
             //
@@ -856,6 +880,9 @@ namespace WinConsolesToTray
         private System.Windows.Forms.ColumnHeader colLabel;
         private System.Windows.Forms.ColumnHeader colState;
         private System.Windows.Forms.ColumnHeader colCpu;
+        private System.Windows.Forms.ColumnHeader colRam;
+        private System.Windows.Forms.ColumnHeader colWebCpu;
+        private System.Windows.Forms.ColumnHeader colWebRam;
         private System.Windows.Forms.ColumnHeader colPid;
         private System.Windows.Forms.ColumnHeader colShell;
         private System.Windows.Forms.ColumnHeader colCommand;

@@ -81,6 +81,16 @@ namespace WinConsolesToTray
             _timer.Start();
 
             SingleInstance.Listen(() => _invoker.BeginInvoke(new Action(OnSecondCopyStarted)));
+            WebViewHost.Sampled += (s, e) =>
+            {
+                foreach (AppEntry entry in _entries)
+                {
+                    if (entry.Form != null && !entry.Form.IsDisposed)
+                    {
+                        entry.Form.UpdateWebStats();
+                    }
+                }
+            };
             SystemEvents.SessionEnding += SystemEvents_SessionEnding;
 
             foreach (AppEntry e in _entries)
@@ -528,9 +538,24 @@ namespace WinConsolesToTray
         /// <summary>Tray icon size at the taskbar's current DPI; checked every tick so scaling changes are followed.</summary>
         private int _trayIconSize;
 
+        private int _tickCount;
+
+        /// <summary>CPU/RAM of web pages, for the manager table (zero if the app has no open page).</summary>
+        public ProcessUsage WebUsage(ConsoleRunner runner)
+        {
+            AppEntry entry = Find(runner);
+            return entry != null && entry.Form != null && !entry.Form.IsDisposed ? entry.Form.WebUsage() : new ProcessUsage();
+        }
+
         private void Timer_Tick(object sender, EventArgs e)
         {
             _blink = !_blink;
+            if (++_tickCount % 4 == 0)
+            {
+                // every 2 s; does nothing until a web tab was opened
+                WebViewHost.SampleAsync();
+            }
+
             _trayIconSize = TrayIconRenderer.CurrentTrayIconSize();
             DateTime now = DateTime.UtcNow;
             foreach (AppEntry entry in _entries.ToArray())

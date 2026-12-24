@@ -32,6 +32,39 @@ namespace WinConsolesToTray
 
         public string StartUrl { get; private set; }
 
+        /// <summary>The renderer process of this page (0 until known).</summary>
+        public int PageProcessId
+        {
+            get
+            {
+                try
+                {
+                    return _web != null && _web.CoreWebView2 != null ? WebViewHost.ProcessOfFrame(_web.CoreWebView2.FrameId) : 0;
+                }
+                catch (Exception)
+                {
+                    return 0;
+                }
+            }
+        }
+
+        /// <summary>Shows the page's CPU/RAM (after each measurement).</summary>
+        public void UpdateStats()
+        {
+            int pid = PageProcessId;
+            string text = pid > 0 ? "Page: " + ProcessStats.Get(pid).Format() : "";
+            if (WebViewHost.HasEngine)
+            {
+                text += (text.Length > 0 ? "   " : "") + "Engine: " + WebViewHost.EngineUsage().Format();
+            }
+
+            if (tslStats.Text != text)
+            {
+                tslStats.Text = text;
+                toolStrip_Resize(this, EventArgs.Empty);
+            }
+        }
+
         public string Title { get; private set; }
 
         public string CurrentUrl

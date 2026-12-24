@@ -46,6 +46,7 @@ namespace WinConsolesToTray
             this.tsbNewTab = new System.Windows.Forms.ToolStripButton();
             this.tsbSystem = new System.Windows.Forms.ToolStripButton();
             this.tsbDevTools = new System.Windows.Forms.ToolStripButton();
+            this.tslStats = new System.Windows.Forms.ToolStripLabel();
             this.panelHost = new System.Windows.Forms.Panel();
             this.lnkRuntime = new System.Windows.Forms.LinkLabel();
             this.lblMessage = new System.Windows.Forms.Label();
@@ -64,7 +65,8 @@ namespace WinConsolesToTray
             this.tsbCopy,
             this.tsbNewTab,
             this.tsbSystem,
-            this.tsbDevTools});
+            this.tsbDevTools,
+            this.tslStats});
             this.toolStrip.Location = new System.Drawing.Point(0, 0);
             this.toolStrip.Name = "toolStrip";
             this.toolStrip.Size = new System.Drawing.Size(800, 25);
@@ -144,6 +146,13 @@ namespace WinConsolesToTray
             this.tsbDevTools.ToolTipText = "Developer tools";
             this.tsbDevTools.Click += new System.EventHandler(this.tsbDevTools_Click);
             //
+            // tslStats
+            //
+            this.tslStats.ForeColor = System.Drawing.SystemColors.GrayText;
+            this.tslStats.Name = "tslStats";
+            this.tslStats.Size = new System.Drawing.Size(0, 22);
+            this.tslStats.ToolTipText = "This page's process / the Edge engine shared by all web tabs";
+            //
             // panelHost
             //
             this.panelHost.Controls.Add(this.lnkRuntime);
@@ -204,6 +213,7 @@ namespace WinConsolesToTray
         private System.Windows.Forms.ToolStripButton tsbNewTab;
         private System.Windows.Forms.ToolStripButton tsbSystem;
         private System.Windows.Forms.ToolStripButton tsbDevTools;
+        private System.Windows.Forms.ToolStripLabel tslStats;
         private System.Windows.Forms.Panel panelHost;
         private System.Windows.Forms.LinkLabel lnkRuntime;
         private System.Windows.Forms.Label lblMessage;

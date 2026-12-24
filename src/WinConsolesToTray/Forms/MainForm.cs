@@ -101,12 +101,17 @@ namespace WinConsolesToTray
                 for (int i = 0; i < runners.Count; i++)
                 {
                     ConsoleRunner r = runners[i];
+                    ProcessUsage web = _context.WebUsage(r);
+                    bool hasWeb = web.MemoryBytes > 0;
                     string[] cells =
                     {
                         r.DisplayName,
                         r.EffectiveLabel.Replace("\n", " "),
                         r.StateText,
                         r.IsRunning ? r.CpuPercent.ToString("0.0") + "%" : "",
+                        r.IsRunning && r.MemoryBytes > 0 ? (r.MemoryBytes / (1024.0 * 1024.0)).ToString("0") + " MB" : "",
+                        hasWeb ? web.CpuPercent.ToString("0.0") + "%" : "",
+                        hasWeb ? web.MemoryMB.ToString("0") + " MB" : "",
                         r.IsRunning ? r.ProcessId.ToString() : "",
                         r.CurrentShell.ToString(),
                         CommandColumn(r.Config)
