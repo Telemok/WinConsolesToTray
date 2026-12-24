@@ -227,6 +227,17 @@ namespace WinConsolesToTray
         [DllImport("user32.dll")]
         internal static extern bool ShowWindow(IntPtr hWnd, int cmdShow);
 
+        internal const int SM_CXSMICON = 49;
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "FindWindowW")]
+        internal static extern IntPtr FindWindow(string className, string windowName);
+
+        [DllImport("user32.dll")]
+        internal static extern uint GetDpiForWindow(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        internal static extern int GetSystemMetricsForDpi(int index, uint dpi);
+
         [DllImport("shell32.dll")]
         internal static extern void SHChangeNotify(int eventId, uint flags, IntPtr item1, IntPtr item2);
 

@@ -273,20 +273,68 @@ namespace WinConsolesToTray
         }
 
         /// <summary>Big preview with crisp pixels (for the settings dialog).</summary>
+        /// <summary>Big preview with crisp pixels (for the settings dialog): every icon pixel becomes a zoom x zoom block.</summary>
         public static Bitmap RenderPreview(int iconSize, int zoom, string label, RunnerState state, double cpu)
         {
+            zoom = Math.Max(1, zoom);
             using (Bitmap small = Render(iconSize, label, state, cpu, true))
             {
-                var big = new Bitmap(iconSize * zoom, iconSize * zoom);
+                var big = new Bitmap(small.Width * zoom, small.Height * zoom, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
                 using (Graphics g = Graphics.FromImage(big))
                 {
-                    g.InterpolationMode = InterpolationMode.NearestNeighbor;
-                    g.PixelOffsetMode = PixelOffsetMode.Half;
-                    g.DrawImage(small, new Rectangle(0, 0, big.Width, big.Height));
+                    g.Clear(Color.Transparent);
+                    for (int y = 0; y < small.Height; y++)
+                    {
+                        for (int x = 0; x < small.Width; x++)
+                        {
+                            Color c = small.GetPixel(x, y);
+                            if (c.A == 0)
+                            {
+                                continue;
+                            }
+
+                            using (var b = new SolidBrush(c))
+                            {
+                                g.FillRectangle(b, x * zoom, y * zoom, zoom, zoom);
+                            }
+                        }
+                    }
                 }
 
                 return big;
             }
+        }
+
+        /// <summary>
+        /// The size Windows uses for tray icons right now: the small-icon size at the taskbar's current DPI.
+        /// Read again every time, because the scaling can change while WinConsolesToTray runs
+        /// (sleep/wake, another monitor, Remote Desktop); an icon of the old size is stretched and looks blurry.
+        /// </summary>
+        public static int CurrentTrayIconSize()
+        {
+            try
+            {
+                IntPtr taskbar = NativeMethods.FindWindow("Shell_TrayWnd", null);
+                uint dpi = taskbar != IntPtr.Zero ? NativeMethods.GetDpiForWindow(taskbar) : 0;
+                if (dpi > 0)
+                {
+                    int size = NativeMethods.GetSystemMetricsForDpi(NativeMethods.SM_CXSMICON, dpi);
+                    if (size > 0)
+                    {
+                        return Math.Max(16, size);
+                    }
+                }
+            }
+            catch (EntryPointNotFoundException)
+            {
+                // Windows older than 10 (1607)
+            }
+            catch (DllNotFoundException)
+            {
+                // not Windows
+            }
+
+            return Math.Max(16, System.Windows.Forms.SystemInformation.SmallIconSize.Width);
         }
     }
 }

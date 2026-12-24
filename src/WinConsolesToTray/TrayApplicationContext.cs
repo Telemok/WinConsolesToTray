@@ -525,9 +525,13 @@ namespace WinConsolesToTray
         // Timer / icons
         // =====================================================================
 
+        /// <summary>Tray icon size at the taskbar's current DPI; checked every tick so scaling changes are followed.</summary>
+        private int _trayIconSize;
+
         private void Timer_Tick(object sender, EventArgs e)
         {
             _blink = !_blink;
+            _trayIconSize = TrayIconRenderer.CurrentTrayIconSize();
             DateTime now = DateTime.UtcNow;
             foreach (AppEntry entry in _entries.ToArray())
             {
@@ -556,7 +560,7 @@ namespace WinConsolesToTray
                 return;
             }
 
-            int size = Math.Max(16, SystemInformation.SmallIconSize.Width);
+            int size = _trayIconSize > 0 ? _trayIconSize : TrayIconRenderer.CurrentTrayIconSize();
             RunnerState state = r.State;
             bool alive = r.IsRunning;
             int cpuKey = alive ? (int)Math.Round(r.CpuPercent * 2) : 0;

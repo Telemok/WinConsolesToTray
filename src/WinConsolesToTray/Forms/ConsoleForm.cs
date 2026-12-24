@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Windows.Forms;
 
 namespace WinConsolesToTray
@@ -327,8 +328,13 @@ namespace WinConsolesToTray
 
             _buttonsKey = key;
             panelButtons.SuspendLayout();
-            foreach (Control c in panelButtons.Controls)
+            foreach (Control c in panelButtons.Controls.Cast<Control>().ToList())
             {
+                if (c.ContextMenuStrip != null)
+                {
+                    c.ContextMenuStrip.Dispose();
+                }
+
                 c.Dispose();
             }
 

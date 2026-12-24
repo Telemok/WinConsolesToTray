@@ -174,7 +174,7 @@ namespace WinConsolesToTray
                 : (!string.IsNullOrWhiteSpace(d.Label) ? d.Label : ConsoleRunner.AutoLabel(!string.IsNullOrWhiteSpace(c.Name) ? c.Name : (script != null ? Path.GetFileNameWithoutExtension(script) : c.Command)));
             RunnerState state = PreviewStates[_previewStep % PreviewStates.Length];
             double cpu = PreviewCpu[(_previewStep / PreviewStates.Length) % PreviewCpu.Length];
-            int size = Math.Max(16, SystemInformation.SmallIconSize.Width);
+            int size = TrayIconRenderer.CurrentTrayIconSize();
             int zoom = Math.Max(1, (picPreview.ClientSize.Width - 4) / size);
             Bitmap old = _preview;
             _preview = TrayIconRenderer.RenderPreview(size, zoom, label, state, cpu);
