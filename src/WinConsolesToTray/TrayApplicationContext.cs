@@ -65,7 +65,7 @@ namespace WinConsolesToTray
             {
                 if (e.Button == MouseButtons.Left)
                 {
-                    ShowManager();
+                    ToggleManager();
                 }
             };
 
@@ -147,7 +147,10 @@ namespace WinConsolesToTray
             public string RenderKey;
             public string Tooltip;
             public RunnerState LastState;
+            public readonly TrayToggle Toggle = new TrayToggle();
         }
+
+        private readonly TrayToggle _managerToggle = new TrayToggle();
 
         private AppEntry AddEntry(AppConfig cfg)
         {
@@ -482,15 +485,41 @@ namespace WinConsolesToTray
             entry.Form.Activate();
         }
 
+        /// <summary>Click on an app's tray icon: open its console window, or hide it to the tray when it is in front.</summary>
         private void ToggleConsole(AppEntry entry)
         {
-            if (entry.Form != null && !entry.Form.IsDisposed && entry.Form.Visible && entry.Form.WindowState != FormWindowState.Minimized && Form.ActiveForm == entry.Form)
+            if (entry.Toggle.IsBounce())
+            {
+                return;
+            }
+
+            if (entry.Toggle.IsInFront(entry.Form))
             {
                 entry.Form.Hide();
             }
             else
             {
                 ShowConsole(entry);
+                entry.Toggle.Watch(entry.Form);
+            }
+        }
+
+        /// <summary>Click on the WinConsolesToTray tray icon: open the manager window, or hide it to the tray when it is in front.</summary>
+        private void ToggleManager()
+        {
+            if (_managerToggle.IsBounce())
+            {
+                return;
+            }
+
+            if (_managerToggle.IsInFront(_mainForm))
+            {
+                _mainForm.Hide();
+            }
+            else
+            {
+                ShowManager();
+                _managerToggle.Watch(_mainForm);
             }
         }
 
