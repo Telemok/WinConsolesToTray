@@ -59,6 +59,8 @@ namespace WinConsolesToTray
         public bool ShowTrayIcon { get; set; } = true;
         /// <summary>Extra directives, one per line, same syntax as in scripts (without "rem WinConsolesToTray").</summary>
         public string ExtraDirectives { get; set; } = "";
+        /// <summary>Console window: show the console and all opened web pages next to each other instead of one tab at a time.</summary>
+        public bool SideBySide { get; set; }
         /// <summary>Remembered on exit, used by "Restore apps that were running".</summary>
         public bool WasRunning { get; set; }
 

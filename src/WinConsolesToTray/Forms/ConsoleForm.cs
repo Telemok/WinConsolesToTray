@@ -52,6 +52,7 @@ namespace WinConsolesToTray
             _runner.ScreenChanged += Runner_ScreenChanged;
             _runner.OutputCleared += Runner_OutputCleared;
             ReloadFromRunner();
+            SetSideBySide(runner.Config.SideBySide);
 
             // X: short click = hide (the app keeps running), hold 1.5 s = stop the app and close the window
             _closeHold = new CloseButtonHold(this, Color.FromArgb(210, 40, 40), Hide, StopAndClose);
@@ -434,6 +435,7 @@ namespace WinConsolesToTray
         {
             UnloadTab(tab);
             _linkTabs.Remove(tab);
+            tab.Controls.Add(tab.Placeholder); // it may be in the side-by-side table; it is disposed with the tab
             tabsMain.TabPages.Remove(tab);
             tab.Dispose();
         }
@@ -452,6 +454,7 @@ namespace WinConsolesToTray
 
             UpdateConsoleClose();
             LayoutTabLine();
+            LayoutWindows();
             tabsMain.Invalidate();
         }
 
@@ -471,6 +474,158 @@ namespace WinConsolesToTray
         private void tabsMain_Resize(object sender, EventArgs e)
         {
             LayoutTabLine();
+            LayoutWindows();
+        }
+
+        private void tabsMain_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            LayoutWindows();
+        }
+
+        // =====================================================================
+        // Side by side: the console and every opened web page in one table row
+        // =====================================================================
+
+        private bool _sideBySide;
+
+        private void SideBySide_Click(object sender, EventArgs e)
+        {
+            SetSideBySide(!_sideBySide);
+            _runner.Config.SideBySide = _sideBySide;
+            _context.SaveSettings();
+        }
+
+        private void SetSideBySide(bool on)
+        {
+            _sideBySide = on;
+            chkSideBySide.Checked = on;
+            tsbSideBySide.Checked = on;
+            LayoutWindows();
+        }
+
+        /// <summary>
+        /// Puts every window where it belongs: in its tab, or in the table (one column each, any number of them).
+        /// A selected link that is not opened yet gets a column too, so that it can be opened from there.
+        /// </summary>
+        private void LayoutWindows()
+        {
+            if (!tabsMain.IsHandleCreated)
+            {
+                return;
+            }
+
+            var cells = new List<Control>();
+            if (_sideBySide)
+            {
+                cells.Add(panelConsole);
+                foreach (LinkTabPage tab in tabsMain.TabPages.OfType<LinkTabPage>().Where(t => _linkTabs.Contains(t)))
+                {
+                    if (tab.IsLoaded)
+                    {
+                        cells.Add(tab.Web);
+                    }
+                    else if (tab == tabsMain.SelectedTab)
+                    {
+                        cells.Add(tab.Placeholder);
+                    }
+                }
+            }
+
+            BringHome(panelConsole, tabConsole, cells);
+            foreach (LinkTabPage tab in _linkTabs)
+            {
+                BringHome(tab.IsLoaded ? (Control)tab.Web : tab.Placeholder, tab, cells);
+            }
+
+            if (!_sideBySide)
+            {
+                tableWindows.Visible = false;
+                return;
+            }
+
+            Rectangle area = tabsMain.DisplayRectangle;
+            area.Offset(tabsMain.Location);
+            tableWindows.Bounds = area;
+            tableWindows.Visible = true;
+
+            List<Control> current = tableWindows.Controls.Cast<Control>().OrderBy(c => tableWindows.GetColumn(c)).ToList();
+            if (current.SequenceEqual(cells) && tableWindows.ColumnCount == cells.Count)
+            {
+                return;
+            }
+
+            tableWindows.SuspendLayout();
+            tableWindows.ColumnStyles.Clear();
+            tableWindows.ColumnCount = cells.Count;
+            for (int i = 0; i < cells.Count; i++)
+            {
+                tableWindows.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / cells.Count));
+                cells[i].Margin = new Padding(i == 0 ? 0 : 4, 0, 0, 0);
+                if (cells[i].Parent != tableWindows)
+                {
+                    tableWindows.Controls.Add(cells[i], i, 0);
+                }
+                else
+                {
+                    tableWindows.SetCellPosition(cells[i], new TableLayoutPanelCellPosition(i, 0));
+                }
+            }
+
+            tableWindows.ResumeLayout(true);
+        }
+
+        private bool _inputLayout;
+
+        /// <summary>Input line: one row, or the buttons under the text box when the console is narrow (side by side).</summary>
+        private void panelInput_Layout(object sender, LayoutEventArgs e)
+        {
+            int width = panelInput.ClientSize.Width;
+            if (_inputLayout || width < 60)
+            {
+                return;
+            }
+
+            _inputLayout = true;
+            try
+            {
+                const int gap = 6;
+                int height = btnSend.Height;
+                int button = height * 88 / 26;
+                bool twoRows = width - (3 * button) - (5 * gap) < 2 * button;
+                int y = 5;
+                if (twoRows)
+                {
+                    cboInput.SetBounds(gap, y + 1, width - (2 * gap), 0, BoundsSpecified.X | BoundsSpecified.Y | BoundsSpecified.Width);
+                    y = cboInput.Bottom + 5;
+                    button = Math.Min(button, (width - (4 * gap)) / 3);
+                }
+                else
+                {
+                    cboInput.SetBounds(gap, y + 1, width - (3 * button) - (5 * gap), 0, BoundsSpecified.X | BoundsSpecified.Y | BoundsSpecified.Width);
+                }
+
+                int x = width - (3 * button) - (3 * gap);
+                foreach (Button b in new[] { btnSend, btnEnter, btnEof })
+                {
+                    b.SetBounds(x, y, button, height);
+                    x += button + gap;
+                }
+
+                panelInput.Height = y + height + 5;
+            }
+            finally
+            {
+                _inputLayout = false;
+            }
+        }
+
+        private static void BringHome(Control window, Control home, List<Control> cells)
+        {
+            if (window != null && !window.IsDisposed && window.Parent != home && !cells.Contains(window))
+            {
+                window.Margin = Padding.Empty;
+                home.Controls.Add(window);
+            }
         }
 
         private int TextWidth(string text)
@@ -479,9 +634,9 @@ namespace WinConsolesToTray
         }
 
         /// <summary>
-        /// The Settings button sits at the right end of the tab line, so the tabs must end before it:
+        /// The "Side by side" and Settings buttons sit at the right end of the tab line, so the tabs must end before it:
         /// when there is not enough space the longest captions are shortened first.
-        /// With too many tabs even for that, Settings moves to the toolbar of the Console tab.
+        /// With too many tabs even for that, the buttons move to the toolbar of the Console tab.
         /// </summary>
         private void LayoutTabLine()
         {
@@ -495,7 +650,8 @@ namespace WinConsolesToTray
 
             // every tab is this much wider than its text
             int extra = tabsMain.GetTabRect(0).Width - TextWidth(tabConsole.Text);
-            int available = btnSettings.Left - tabsMain.Left - 8 - tabsMain.GetTabRect(0).Width;
+            chkSideBySide.Bounds = new Rectangle(btnSettings.Left - chkSideBySide.Width - 2, btnSettings.Top, chkSideBySide.Width, btnSettings.Height);
+            int available = chkSideBySide.Left - tabsMain.Left - 8 - tabsMain.GetTabRect(0).Width;
             List<int> widths = _linkTabs.Select(t => TextWidth(TabTitle(t.Url))).ToList();
 
             int low = TextWidth("http://local\u2026");
@@ -535,6 +691,8 @@ namespace WinConsolesToTray
 
             btnSettings.Visible = enough;
             tsbSettings.Visible = !enough;
+            chkSideBySide.Visible = enough;
+            tsbSideBySide.Visible = !enough;
         }
 
         private string ShortenTo(string text, int width)
@@ -566,10 +724,14 @@ namespace WinConsolesToTray
                 var web = new WebTabPanel { Dock = DockStyle.Fill };
                 web.NewTabRequested += (s, e) => OpenInNewTab(e.Url);
                 web.TitleChanged += (s, e) => tab.ToolTipText = string.IsNullOrEmpty(web.Title) ? tab.Url : web.Title + "\n" + tab.Url;
+                tab.Controls.Add(tab.Placeholder); // back from the side-by-side table, if it was there
                 tab.Controls.Remove(tab.Placeholder);
                 tab.Controls.Add(web);
                 tab.Web = web;
-                web.Open(tab.Url);
+                tabsMain.SelectedTab = tab;
+                UpdateLinkTabStates();
+                web.Open(tab.Url); // last: the panel is already in its final place
+                return;
             }
 
             tabsMain.SelectedTab = tab;
@@ -597,7 +759,11 @@ namespace WinConsolesToTray
 
             WebTabPanel web = tab.Web;
             tab.Web = null;
-            tab.Controls.Remove(web);
+            if (web.Parent != null)
+            {
+                web.Parent.Controls.Remove(web);
+            }
+
             web.Dispose();
             if (tab.Placeholder != null && !tab.Placeholder.IsDisposed)
             {
@@ -782,6 +948,7 @@ namespace WinConsolesToTray
         private void ConsoleForm_Shown(object sender, EventArgs e)
         {
             LayoutTabLine();
+            LayoutWindows();
             cboInput.Focus();
         }
 

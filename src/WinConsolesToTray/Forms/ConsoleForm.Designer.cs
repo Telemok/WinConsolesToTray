@@ -50,6 +50,10 @@ namespace WinConsolesToTray
             this.tsbSettings = new System.Windows.Forms.ToolStripButton();
             this.panelButtons = new System.Windows.Forms.FlowLayoutPanel();
             this.btnSettings = new System.Windows.Forms.Button();
+            this.chkSideBySide = new System.Windows.Forms.CheckBox();
+            this.tableWindows = new System.Windows.Forms.TableLayoutPanel();
+            this.panelConsole = new System.Windows.Forms.Panel();
+            this.tsbSideBySide = new System.Windows.Forms.ToolStripButton();
             this.tabsMain = new WinConsolesToTray.ClosableTabControl();
             this.tabConsole = new System.Windows.Forms.TabPage();
             this.rtbOutput = new System.Windows.Forms.RichTextBox();
@@ -70,6 +74,7 @@ namespace WinConsolesToTray
             this.toolStrip.SuspendLayout();
             this.tabsMain.SuspendLayout();
             this.tabConsole.SuspendLayout();
+            this.panelConsole.SuspendLayout();
             this.panelWarning.SuspendLayout();
             this.panelInput.SuspendLayout();
             this.statusStrip.SuspendLayout();
@@ -92,7 +97,8 @@ namespace WinConsolesToTray
             this.tsbAutoScroll,
             this.tsbClear,
             this.tsbLog,
-            this.tsbSettings});
+            this.tsbSettings,
+            this.tsbSideBySide});
             this.toolStrip.Location = new System.Drawing.Point(0, 0);
             this.toolStrip.Name = "toolStrip";
             this.toolStrip.Size = new System.Drawing.Size(892, 25);
@@ -240,6 +246,42 @@ namespace WinConsolesToTray
             this.btnSettings.UseVisualStyleBackColor = true;
             this.btnSettings.Click += new System.EventHandler(this.btnSettings_Click);
             //
+            // chkSideBySide
+            //
+            this.chkSideBySide.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.chkSideBySide.Appearance = System.Windows.Forms.Appearance.Button;
+            this.chkSideBySide.AutoCheck = false;
+            this.chkSideBySide.Location = new System.Drawing.Point(714, 1);
+            this.chkSideBySide.Name = "chkSideBySide";
+            this.chkSideBySide.Size = new System.Drawing.Size(94, 23);
+            this.chkSideBySide.TabIndex = 2;
+            this.chkSideBySide.Text = "Side by side";
+            this.chkSideBySide.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.chkSideBySide.UseVisualStyleBackColor = true;
+            this.chkSideBySide.Click += new System.EventHandler(this.SideBySide_Click);
+            //
+            // tableWindows
+            //
+            this.tableWindows.ColumnCount = 1;
+            this.tableWindows.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tableWindows.Location = new System.Drawing.Point(4, 24);
+            this.tableWindows.Name = "tableWindows";
+            this.tableWindows.RowCount = 1;
+            this.tableWindows.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tableWindows.Size = new System.Drawing.Size(892, 490);
+            this.tableWindows.TabIndex = 3;
+            this.tableWindows.Visible = false;
+            //
+            // tsbSideBySide
+            //
+            this.tsbSideBySide.Alignment = System.Windows.Forms.ToolStripItemAlignment.Right;
+            this.tsbSideBySide.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+            this.tsbSideBySide.Name = "tsbSideBySide";
+            this.tsbSideBySide.Size = new System.Drawing.Size(76, 22);
+            this.tsbSideBySide.Text = "Side by side";
+            this.tsbSideBySide.Visible = false;
+            this.tsbSideBySide.Click += new System.EventHandler(this.SideBySide_Click);
+            //
             // tabsMain
             //
             this.tabsMain.Controls.Add(this.tabConsole);
@@ -250,23 +292,34 @@ namespace WinConsolesToTray
             this.tabsMain.ShowToolTips = true;
             this.tabsMain.Size = new System.Drawing.Size(900, 518);
             this.tabsMain.TabIndex = 0;
+            this.tabsMain.SelectedIndexChanged += new System.EventHandler(this.tabsMain_SelectedIndexChanged);
             this.tabsMain.Resize += new System.EventHandler(this.tabsMain_Resize);
             this.tabsMain.CloseRequested += new System.EventHandler<WinConsolesToTray.TabCloseEventArgs>(this.tabsMain_CloseRequested);
             this.tabsMain.TabRightClicked += new System.EventHandler<WinConsolesToTray.TabCloseEventArgs>(this.tabsMain_TabRightClicked);
             //
             // tabConsole
             //
-            this.tabConsole.Controls.Add(this.rtbOutput);
-            this.tabConsole.Controls.Add(this.panelButtons);
-            this.tabConsole.Controls.Add(this.panelWarning);
-            this.tabConsole.Controls.Add(this.panelInput);
-            this.tabConsole.Controls.Add(this.toolStrip);
+            this.tabConsole.Controls.Add(this.panelConsole);
             this.tabConsole.Location = new System.Drawing.Point(4, 24);
             this.tabConsole.Name = "tabConsole";
             this.tabConsole.Size = new System.Drawing.Size(892, 490);
             this.tabConsole.TabIndex = 0;
             this.tabConsole.Text = "Console";
             this.tabConsole.BackColor = System.Drawing.SystemColors.Control;
+            //
+            // panelConsole
+            //
+            this.panelConsole.Controls.Add(this.rtbOutput);
+            this.panelConsole.Controls.Add(this.panelButtons);
+            this.panelConsole.Controls.Add(this.panelWarning);
+            this.panelConsole.Controls.Add(this.panelInput);
+            this.panelConsole.Controls.Add(this.toolStrip);
+            this.panelConsole.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.panelConsole.Location = new System.Drawing.Point(0, 0);
+            this.panelConsole.Margin = new System.Windows.Forms.Padding(0);
+            this.panelConsole.Name = "panelConsole";
+            this.panelConsole.Size = new System.Drawing.Size(892, 490);
+            this.panelConsole.TabIndex = 0;
             //
             // rtbOutput
             //
@@ -332,11 +385,10 @@ namespace WinConsolesToTray
             this.panelInput.Name = "panelInput";
             this.panelInput.Size = new System.Drawing.Size(892, 36);
             this.panelInput.TabIndex = 3;
+            this.panelInput.Layout += new System.Windows.Forms.LayoutEventHandler(this.panelInput_Layout);
             //
             // cboInput
             //
-            this.cboInput.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
-            | System.Windows.Forms.AnchorStyles.Right)));
             this.cboInput.Font = new System.Drawing.Font("Consolas", 10F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
             this.cboInput.FormattingEnabled = true;
             this.cboInput.Location = new System.Drawing.Point(6, 6);
@@ -347,7 +399,6 @@ namespace WinConsolesToTray
             //
             // btnSend
             //
-            this.btnSend.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.btnSend.Location = new System.Drawing.Point(610, 5);
             this.btnSend.Name = "btnSend";
             this.btnSend.Size = new System.Drawing.Size(88, 26);
@@ -358,7 +409,6 @@ namespace WinConsolesToTray
             //
             // btnEnter
             //
-            this.btnEnter.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.btnEnter.Location = new System.Drawing.Point(704, 5);
             this.btnEnter.Name = "btnEnter";
             this.btnEnter.Size = new System.Drawing.Size(88, 26);
@@ -369,7 +419,6 @@ namespace WinConsolesToTray
             //
             // btnEof
             //
-            this.btnEof.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.btnEof.Location = new System.Drawing.Point(798, 5);
             this.btnEof.Name = "btnEof";
             this.btnEof.Size = new System.Drawing.Size(88, 26);
@@ -435,6 +484,8 @@ namespace WinConsolesToTray
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(900, 540);
             this.Controls.Add(this.btnSettings);
+            this.Controls.Add(this.chkSideBySide);
+            this.Controls.Add(this.tableWindows);
             this.Controls.Add(this.tabsMain);
             this.Controls.Add(this.statusStrip);
             this.MinimumSize = new System.Drawing.Size(500, 300);
@@ -447,8 +498,9 @@ namespace WinConsolesToTray
             this.toolStrip.ResumeLayout(false);
             this.toolStrip.PerformLayout();
             this.tabsMain.ResumeLayout(false);
+            this.panelConsole.ResumeLayout(false);
+            this.panelConsole.PerformLayout();
             this.tabConsole.ResumeLayout(false);
-            this.tabConsole.PerformLayout();
             this.panelWarning.ResumeLayout(false);
             this.panelInput.ResumeLayout(false);
             this.statusStrip.ResumeLayout(false);
@@ -477,6 +529,10 @@ namespace WinConsolesToTray
         private System.Windows.Forms.ToolStripButton tsbSettings;
         private System.Windows.Forms.FlowLayoutPanel panelButtons;
         private System.Windows.Forms.Button btnSettings;
+        private System.Windows.Forms.CheckBox chkSideBySide;
+        private System.Windows.Forms.TableLayoutPanel tableWindows;
+        private System.Windows.Forms.Panel panelConsole;
+        private System.Windows.Forms.ToolStripButton tsbSideBySide;
         private WinConsolesToTray.ClosableTabControl tabsMain;
         private System.Windows.Forms.TabPage tabConsole;
         private System.Windows.Forms.RichTextBox rtbOutput;

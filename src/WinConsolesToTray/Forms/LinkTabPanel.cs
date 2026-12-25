@@ -20,6 +20,45 @@ namespace WinConsolesToTray
             InitializeComponent();
         }
 
+        private bool _inLayout;
+
+        /// <summary>In a narrow column (side by side) the buttons continue on the next row and the note wraps.</summary>
+        protected override void OnLayout(LayoutEventArgs e)
+        {
+            base.OnLayout(e);
+            if (_inLayout || txtUrl == null || ClientSize.Width < 60)
+            {
+                return;
+            }
+
+            _inLayout = true;
+            try
+            {
+                int left = txtUrl.Left;
+                int gap = left / 2;
+                int x = left;
+                int y = txtUrl.Bottom + gap + 5;
+                foreach (Button b in new[] { btnCopy, btnOpenHere, btnOpenNewTab, btnOpenSystem })
+                {
+                    if (x > left && x + b.Width > ClientSize.Width - gap)
+                    {
+                        x = left;
+                        y += b.Height + gap;
+                    }
+
+                    b.Location = new System.Drawing.Point(x, y);
+                    x += b.Width + gap;
+                }
+
+                lblInfo.MaximumSize = new System.Drawing.Size(Math.Max(80, ClientSize.Width - left - gap), 0);
+                lblInfo.Location = new System.Drawing.Point(left, y + btnCopy.Height + gap + 4);
+            }
+            finally
+            {
+                _inLayout = false;
+            }
+        }
+
         public event EventHandler CopyClicked;
 
         public event EventHandler OpenHereClicked;
