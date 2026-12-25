@@ -41,4 +41,14 @@ SPDX-License-Identifier: MIT
     </Content>
   </ItemGroup>
 
+  <!--
+    The WebView2 package always references its WPF library too. This is a WinForms app, so WPF is not used,
+    and that library causes warning MSB3277 (WindowsBase 4.0.0.0 / 5.0.0.0 conflict). Remove it before the build looks at it.
+  -->
+  <Target Name="RemoveWebView2Wpf" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+
 </Project>
