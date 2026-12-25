@@ -449,12 +449,14 @@ namespace WinConsolesToTray
             if (_mainForm == null || _mainForm.IsDisposed)
             {
                 _mainForm = new MainForm(this);
+                new TaskbarDoubleClick(_mainForm);
             }
 
             _mainForm.Show();
             if (_mainForm.WindowState == FormWindowState.Minimized)
             {
-                _mainForm.WindowState = FormWindowState.Normal;
+                // restores to maximized if the window was maximized before
+                NativeMethods.ShowWindow(_mainForm.Handle, NativeMethods.SW_RESTORE);
             }
 
             _mainForm.Activate();
@@ -474,12 +476,14 @@ namespace WinConsolesToTray
             if (entry.Form == null || entry.Form.IsDisposed)
             {
                 entry.Form = new ConsoleForm(entry.Runner, this);
+                new TaskbarDoubleClick(entry.Form);
             }
 
             entry.Form.Show();
             if (entry.Form.WindowState == FormWindowState.Minimized)
             {
-                entry.Form.WindowState = FormWindowState.Normal;
+                // restores to maximized if the window was maximized before
+                NativeMethods.ShowWindow(entry.Form.Handle, NativeMethods.SW_RESTORE);
             }
 
             entry.Form.Activate();

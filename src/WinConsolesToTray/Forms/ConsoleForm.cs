@@ -285,10 +285,8 @@ namespace WinConsolesToTray
                     ". Commands typed here are not remembered and Up/Down history is off.";
             }
 
-            if (panelWarning.Visible != show)
-            {
-                panelWarning.Visible = show;
-            }
+            // always set: Visible reads false while another tab is selected
+            panelWarning.Visible = show;
 
             if (_runner.Config.FixedFolder)
             {
@@ -452,7 +450,93 @@ namespace WinConsolesToTray
                 }
             }
 
+            LayoutTabLine();
             tabsMain.Invalidate();
+        }
+
+        private void tabsMain_Resize(object sender, EventArgs e)
+        {
+            LayoutTabLine();
+        }
+
+        private int TextWidth(string text)
+        {
+            return TextRenderer.MeasureText(text, tabsMain.Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
+        }
+
+        /// <summary>
+        /// The Settings button sits at the right end of the tab line, so the tabs must end before it:
+        /// when there is not enough space the longest captions are shortened first.
+        /// With too many tabs even for that, Settings moves to the toolbar of the Console tab.
+        /// </summary>
+        private void LayoutTabLine()
+        {
+            if (!tabsMain.IsHandleCreated || tabsMain.TabPages.Count == 0 || tabsMain.ClientSize.Width < 50)
+            {
+                return;
+            }
+
+            int lineHeight = tabsMain.DisplayRectangle.Top;
+            btnSettings.Bounds = new Rectangle(tabsMain.Right - btnSettings.Width - 3, tabsMain.Top + 1, btnSettings.Width, Math.Max(16, lineHeight - 4));
+
+            // every tab is this much wider than its text
+            int extra = tabsMain.GetTabRect(0).Width - TextWidth(tabConsole.Text);
+            int available = btnSettings.Left - tabsMain.Left - 8 - tabsMain.GetTabRect(0).Width;
+            List<int> widths = _linkTabs.Select(t => TextWidth(TabTitle(t.Url))).ToList();
+
+            int low = TextWidth("http://local\u2026");
+            int high = widths.Count > 0 ? Math.Max(low, widths.Max()) : low;
+            Func<int, bool> fits = limit => widths.Sum(w => Math.Min(w, limit) + extra) <= available;
+            bool enough = fits(low);
+            if (!enough)
+            {
+                high = low;
+            }
+            else if (!fits(high))
+            {
+                while (high - low > 1)
+                {
+                    int middle = (low + high) / 2;
+                    if (fits(middle))
+                    {
+                        low = middle;
+                    }
+                    else
+                    {
+                        high = middle;
+                    }
+                }
+
+                high = low;
+            }
+
+            foreach (LinkTabPage tab in _linkTabs)
+            {
+                string caption = ShortenTo(TabTitle(tab.Url), high);
+                if (tab.Text != caption)
+                {
+                    tab.Text = caption;
+                }
+            }
+
+            btnSettings.Visible = enough;
+            tsbSettings.Visible = !enough;
+        }
+
+        private string ShortenTo(string text, int width)
+        {
+            if (TextWidth(text) <= width)
+            {
+                return text;
+            }
+
+            int length = text.Length - 1;
+            while (length > 1 && TextWidth(text.Substring(0, length) + "\u2026") > width)
+            {
+                length--;
+            }
+
+            return text.Substring(0, length) + "\u2026";
         }
 
         /// <summary>Opens the link inside this tab (creates the web view).</summary>
@@ -675,6 +759,7 @@ namespace WinConsolesToTray
 
         private void ConsoleForm_Shown(object sender, EventArgs e)
         {
+            LayoutTabLine();
             cboInput.Focus();
         }
 
@@ -766,6 +851,11 @@ namespace WinConsolesToTray
             {
                 ButtonActions.OpenFolder(SettingsStore.LogsFolder);
             }
+        }
+
+        private void btnSettings_Click(object sender, EventArgs e)
+        {
+            _context.EditApp(_runner, this);
         }
 
         private void tsbSettings_Click(object sender, EventArgs e)

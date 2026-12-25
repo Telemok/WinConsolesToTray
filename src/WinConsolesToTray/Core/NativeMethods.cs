@@ -227,6 +227,20 @@ namespace WinConsolesToTray
         [DllImport("user32.dll")]
         internal static extern bool ShowWindow(IntPtr hWnd, int cmdShow);
 
+        [DllImport("user32.dll")]
+        internal static extern bool IsWindowEnabled(IntPtr hWnd);
+
+        internal const int GA_ROOT = 2;
+
+        [DllImport("user32.dll")]
+        internal static extern IntPtr GetAncestor(IntPtr hWnd, int flags);
+
+        [DllImport("user32.dll")]
+        internal static extern IntPtr WindowFromPoint(System.Drawing.Point point);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "GetClassNameW")]
+        internal static extern int GetClassName(IntPtr hWnd, System.Text.StringBuilder name, int maxCount);
+
         internal const int SM_CXSMICON = 49;
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "FindWindowW")]
