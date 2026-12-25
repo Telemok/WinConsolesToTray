@@ -76,29 +76,112 @@ namespace WinConsolesToTray
         }
 
         /// <summary>
-        /// How many windows go to each display: one to every display first (in the given order),
-        /// then more to the bigger ones.
+        /// Fills the area so that each window's share of it is proportional to its weight: weights 1, 1, 2 give 25%, 25%, 50%.
+        /// The heaviest windows come first (left / top). The result is in the order of <paramref name="weights"/>.
         /// </summary>
-        public static int[] Distribute(IList<Rectangle> displays, int count)
+        public static List<Rectangle> Weighted(Rectangle area, IList<int> weights, Size min)
         {
-            var result = new int[displays.Count];
-            for (int n = 0; n < count; n++)
+            var result = new Rectangle[weights.Count];
+            List<int> order = Enumerable.Range(0, weights.Count).OrderByDescending(i => weights[i]).ToList();
+
+            // "Squarified treemap": windows are added to a strip along the shorter side while their shape gets better.
+            // Widths are divided by BestAspect, so a "square" here is a window of the best shape.
+            double left = area.Left / BestAspect;
+            double right = area.Right / BestAspect;
+            double top = area.Top;
+            double bottom = area.Bottom;
+            double perWeight = (right - left) * (bottom - top) / weights.Sum();
+            int next = 0;
+            while (next < order.Count)
             {
-                int best = 0;
-                double bestShare = -1;
-                for (int d = 0; d < displays.Count; d++)
+                bool column = right - left >= bottom - top;
+                double side = column ? bottom - top : right - left;
+                int count = 1;
+                while (next + count < order.Count
+                    && WorstShape(order, weights, next, count + 1, side, perWeight) <= WorstShape(order, weights, next, count, side, perWeight))
                 {
-                    double share = result[d] == 0
-                        ? double.MaxValue
-                        : (double)displays[d].Width * displays[d].Height / (result[d] + 1);
-                    if (share > bestShare)
-                    {
-                        best = d;
-                        bestShare = share;
-                    }
+                    count++;
                 }
 
-                result[best]++;
+                double sum = order.Skip(next).Take(count).Sum(i => weights[i]);
+                double thickness = next + count == order.Count
+                    ? (column ? right - left : bottom - top)
+                    : sum * perWeight / side;
+                double done = 0;
+                for (int k = 0; k < count; k++)
+                {
+                    int i = order[next + k];
+                    double from = done / sum * side;
+                    done += weights[i];
+                    double to = done / sum * side;
+                    Rectangle cell = column
+                        ? Round(left, top + from, left + thickness, top + to)
+                        : Round(left + from, top, left + to, top + thickness);
+                    result[i] = KeepInside(cell, area, min);
+                }
+
+                if (column)
+                {
+                    left += thickness;
+                }
+                else
+                {
+                    top += thickness;
+                }
+
+                next += count;
+            }
+
+            return result.ToList();
+        }
+
+        private static double WorstShape(List<int> order, IList<int> weights, int first, int count, double side, double perWeight)
+        {
+            double sum = order.Skip(first).Take(count).Sum(i => weights[i]);
+            double thickness = sum * perWeight / side;
+            return order.Skip(first).Take(count).Max(i =>
+            {
+                double length = weights[i] / sum * side;
+                return Math.Max(length / thickness, thickness / length);
+            });
+        }
+
+        private static Rectangle Round(double left, double top, double right, double bottom)
+        {
+            return Rectangle.FromLTRB(
+                (int)Math.Round(left * BestAspect),
+                (int)Math.Round(top),
+                (int)Math.Round(right * BestAspect),
+                (int)Math.Round(bottom));
+        }
+
+        /// <summary>
+        /// Chooses a display for every window: the heaviest windows first, each to the biggest empty display,
+        /// then to the display with the most space per weight. Window 0 (the main window) stays on display 0
+        /// (where it is now) when another display of the same size would be equally good.
+        /// </summary>
+        public static int[] Distribute(IList<Rectangle> displays, IList<int> weights)
+        {
+            Func<int, double> size = d => (double)displays[d].Width * displays[d].Height;
+            var result = new int[weights.Count];
+            var load = new double[displays.Count];
+            foreach (int i in Enumerable.Range(0, weights.Count).OrderByDescending(i => weights[i]))
+            {
+                List<int> empty = Enumerable.Range(0, displays.Count).Where(d => load[d] == 0).ToList();
+                int best = empty.Count > 0
+                    ? empty.OrderByDescending(size).First()
+                    : Enumerable.Range(0, displays.Count).OrderByDescending(d => size(d) / (load[d] + weights[i])).First();
+                result[i] = best;
+                load[best] += weights[i];
+            }
+
+            int main = result[0];
+            if (main != 0 && displays[main].Size == displays[0].Size)
+            {
+                for (int i = 0; i < result.Length; i++)
+                {
+                    result[i] = result[i] == main ? 0 : result[i] == 0 ? main : result[i];
+                }
             }
 
             return result;

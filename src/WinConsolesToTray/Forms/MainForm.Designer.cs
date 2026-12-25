@@ -985,7 +985,7 @@ namespace WinConsolesToTray
             this.lblArrangeDisplay.Name = "lblArrangeDisplay";
             this.lblArrangeDisplay.Size = new System.Drawing.Size(600, 15);
             this.lblArrangeDisplay.TabIndex = 4;
-            this.lblArrangeDisplay.Text = "All windows fill the display where the main window is.";
+            this.lblArrangeDisplay.Text = "All windows fill the display where the main window is. Consoles with opened web pages get more space.";
             //
             // btnArrangeAll
             //
@@ -1004,7 +1004,7 @@ namespace WinConsolesToTray
             this.lblArrangeAll.Name = "lblArrangeAll";
             this.lblArrangeAll.Size = new System.Drawing.Size(600, 15);
             this.lblArrangeAll.TabIndex = 6;
-            this.lblArrangeAll.Text = "All windows are divided between all your displays; bigger displays get more windows.";
+            this.lblArrangeAll.Text = "All windows are divided between all your displays. Consoles with opened web pages get more space.";
             //
             // tabPageLicense
             //

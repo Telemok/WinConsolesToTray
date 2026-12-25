@@ -525,13 +525,22 @@ namespace WinConsolesToTray
             }
 
             var min = new Size(300, 180);
-            int[] counts = WindowTiler.Distribute(areas, forms.Count);
-            int next = 0;
+
+            // On displays, a console window with opened web pages gets more space: console + 1 page = 2 shares.
+            // In the main window's place all windows are equal, because the space is small.
+            List<int> weights = forms
+                .Select(f => where != ArrangeArea.MainWindow && f is ConsoleForm ? ((ConsoleForm)f).OpenWindowCount : 1)
+                .ToList();
+            int[] displays = WindowTiler.Distribute(areas, weights);
             for (int a = 0; a < areas.Count; a++)
             {
-                foreach (Rectangle cell in WindowTiler.Grid(areas[a], counts[a], min))
+                List<int> here = Enumerable.Range(0, forms.Count).Where(i => displays[i] == a).ToList();
+                List<Rectangle> cells = where == ArrangeArea.MainWindow
+                    ? WindowTiler.Grid(areas[a], here.Count, min)
+                    : WindowTiler.Weighted(areas[a], here.Select(i => weights[i]).ToList(), min);
+                for (int k = 0; k < here.Count; k++)
                 {
-                    WindowTiler.Place(forms[next++], cell, min);
+                    WindowTiler.Place(forms[here[k]], cells[k], min);
                 }
             }
 

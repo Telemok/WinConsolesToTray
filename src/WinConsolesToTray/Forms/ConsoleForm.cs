@@ -835,6 +835,12 @@ namespace WinConsolesToTray
             return ProcessStats.Get(pids);
         }
 
+        /// <summary>The console and the opened web pages: windows with more of them get more space when arranged.</summary>
+        public int OpenWindowCount
+        {
+            get { return 1 + _linkTabs.Count(t => t.IsLoaded); }
+        }
+
         public bool HasOpenPages
         {
             get { return _linkTabs.Exists(t => t.IsLoaded); }
