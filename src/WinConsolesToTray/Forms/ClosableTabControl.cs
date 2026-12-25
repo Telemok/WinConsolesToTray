@@ -50,7 +50,8 @@ namespace WinConsolesToTray
 
     /// <summary>
     /// Tabs with an "×" close button on every opened <see cref="LinkTabPage"/> (it closes the page, not the tab).
-    /// The console and link tabs that are not opened (drawn in grey) have no ×. Middle click works like ×.
+    /// Link tabs that are not opened (drawn in grey) have no ×. Middle click works like ×.
+    /// The console tab (<see cref="StopTab"/>) has an × only while <see cref="ShowStop"/> is on; it needs a real click on the ×.
     /// </summary>
     [DesignerCategory("Code")]
     public class ClosableTabControl : TabControl
@@ -73,8 +74,35 @@ namespace WinConsolesToTray
         [Category("Action")]
         public event EventHandler<TabCloseEventArgs> TabRightClicked;
 
-        public static bool IsClosable(TabPage page)
+        /// <summary>The console tab: its × stops the console.</summary>
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public TabPage StopTab { get; set; }
+
+        private bool _showStop;
+
+        /// <summary>Shows the × on <see cref="StopTab"/>.</summary>
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public bool ShowStop
         {
+            get { return _showStop; }
+            set
+            {
+                if (_showStop != value)
+                {
+                    _showStop = value;
+                    _hoverClose = -1;
+                    Invalidate();
+                }
+            }
+        }
+
+        public bool IsClosable(TabPage page)
+        {
+            if (page != null && page == StopTab)
+            {
+                return _showStop;
+            }
+
             var link = page as LinkTabPage;
             return link != null && (link.IsLoaded || link.IsCopy);
         }
@@ -147,7 +175,7 @@ namespace WinConsolesToTray
             if (i >= 0)
             {
                 TabPage page = TabPages[i];
-                if (IsClosable(page) && ((e.Button == MouseButtons.Left && CloseRect(i).Contains(e.Location)) || e.Button == MouseButtons.Middle))
+                if (IsClosable(page) && ((e.Button == MouseButtons.Left && CloseRect(i).Contains(e.Location)) || (e.Button == MouseButtons.Middle && page != StopTab)))
                 {
                     EventHandler<TabCloseEventArgs> h = CloseRequested;
                     if (h != null)

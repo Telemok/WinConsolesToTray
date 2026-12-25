@@ -355,8 +355,8 @@ namespace WinConsolesToTray
             if (!Settings.KeepPreviousOutput)
             {
                 // a new run starts with an empty console, so old errors are not mistaken for new ones
+                // (found links stay: their tabs must not disappear while the app is starting)
                 ClearBuffer();
-                _urls.Clear();
             }
 
             _userStopped = false;

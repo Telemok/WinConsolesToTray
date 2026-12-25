@@ -379,7 +379,7 @@ namespace WinConsolesToTray
             return url.Length > 64 ? url.Substring(0, 63) + "\u2026" : url;
         }
 
-        /// <summary>Adds tabs for new links and removes unopened tabs whose link is gone (new run, "Clear list").</summary>
+        /// <summary>Adds tabs for new links and removes unopened tabs whose link is gone ("Remove link", "Clear list").</summary>
         private void SyncLinkTabs()
         {
             var urls = new List<string>(_runner.DetectedUrls);
@@ -450,8 +450,22 @@ namespace WinConsolesToTray
                 }
             }
 
+            UpdateConsoleClose();
             LayoutTabLine();
             tabsMain.Invalidate();
+        }
+
+        /// <summary>The Console tab has an × (stop) while the console runs.</summary>
+        private void UpdateConsoleClose()
+        {
+            bool show = _runner != null && (_runner.IsRunning || _runner.State == RunnerState.RestartPending);
+            tabsMain.StopTab = tabConsole;
+            tabsMain.ShowStop = show;
+            string tip = show ? "\u00D7 stops the console; web tabs stay open" : "";
+            if (tabConsole.ToolTipText != tip)
+            {
+                tabConsole.ToolTipText = tip;
+            }
         }
 
         private void tabsMain_Resize(object sender, EventArgs e)
@@ -687,6 +701,14 @@ namespace WinConsolesToTray
 
         private void tabsMain_CloseRequested(object sender, TabCloseEventArgs e)
         {
+            if (e.Page == tabConsole)
+            {
+                tabsMain.SelectedTab = tabConsole;
+                tabsMain.ShowStop = false;
+                _runner.Stop();
+                return;
+            }
+
             var tab = e.Page as LinkTabPage;
             if (tab != null)
             {
