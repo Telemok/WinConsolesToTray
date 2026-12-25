@@ -41,6 +41,7 @@ namespace WinConsolesToTray
 
             LayoutCommunityTab();
             LayoutAboutTab();
+            LayoutWindowsTab();
 
             _closeHold = new CloseButtonHold(this, Color.FromArgb(210, 40, 40), Hide, () => _context.ExitApplication(false));
         }
@@ -658,6 +659,40 @@ namespace WinConsolesToTray
             {
                 y = PlaceWrapped(links[i], y, width) + 4;
                 y = PlaceWrapped(labels[i], y, Math.Max(100, width - (labels[i].Left - left))) + 22;
+            }
+        }
+
+        private void btnArrangeFrame_Click(object sender, EventArgs e)
+        {
+            _context.ArrangeWindows(ArrangeArea.MainWindow);
+        }
+
+        private void btnArrangeDisplay_Click(object sender, EventArgs e)
+        {
+            _context.ArrangeWindows(ArrangeArea.ThisDisplay);
+        }
+
+        private void btnArrangeAll_Click(object sender, EventArgs e)
+        {
+            _context.ArrangeWindows(ArrangeArea.AllDisplays);
+        }
+
+        private void tabPageWindows_Resize(object sender, EventArgs e)
+        {
+            LayoutWindowsTab();
+        }
+
+        /// <summary>Windows tab: the texts wrap to the tab's width, and the tab scrolls when needed.</summary>
+        private void LayoutWindowsTab()
+        {
+            int width = Math.Max(150, tabPageWindows.ClientSize.Width - lblArrangeIntro.Left - SystemInformation.VerticalScrollBarWidth - 8);
+            int y = PlaceWrapped(lblArrangeIntro, tabPageWindows.AutoScrollPosition.Y + 16, width) + 16;
+            Button[] buttons = { btnArrangeFrame, btnArrangeDisplay, btnArrangeAll };
+            Label[] labels = { lblArrangeFrame, lblArrangeDisplay, lblArrangeAll };
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                buttons[i].Top = y;
+                y = PlaceWrapped(labels[i], buttons[i].Bottom + 4, width) + 18;
             }
         }
 

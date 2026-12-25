@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -469,6 +470,73 @@ namespace WinConsolesToTray
             {
                 ShowConsole(entry);
             }
+        }
+
+        private Rectangle _arrangeFrame;
+        private Rectangle _arrangedMain;
+
+        /// <summary>
+        /// Shows the windows of all started apps and the main window at the same time, without overlapping.
+        /// Windows of stopped apps take part only if they are already open.
+        /// </summary>
+        public void ArrangeWindows(ArrangeArea where)
+        {
+            ShowManager();
+            if (_mainForm == null || _mainForm.IsDisposed)
+            {
+                return;
+            }
+
+            // Arranging makes the main window smaller. If it was not moved since then, its "place" is still
+            // the place it had before, so a second click does not shrink everything again.
+            if (_arrangeFrame.IsEmpty || _mainForm.WindowState != FormWindowState.Normal || _mainForm.Bounds != _arrangedMain)
+            {
+                _arrangeFrame = WindowTiler.VisibleBounds(_mainForm);
+            }
+
+            Screen current = Screen.FromControl(_mainForm);
+            var areas = new List<Rectangle>();
+            if (where == ArrangeArea.MainWindow)
+            {
+                areas.Add(_arrangeFrame);
+            }
+            else
+            {
+                areas.Add(current.WorkingArea);
+                if (where == ArrangeArea.AllDisplays)
+                {
+                    areas.AddRange(Screen.AllScreens
+                        .Where(s => s.DeviceName != current.DeviceName)
+                        .Select(s => s.WorkingArea)
+                        .OrderByDescending(a => (long)a.Width * a.Height));
+                }
+            }
+
+            var forms = new List<Form> { _mainForm };
+            foreach (AppEntry entry in _entries.ToList())
+            {
+                bool started = entry.Runner.IsRunning || entry.Runner.State == RunnerState.RestartPending;
+                bool open = entry.Form != null && !entry.Form.IsDisposed && entry.Form.Visible;
+                if (started || open)
+                {
+                    ShowConsole(entry);
+                    forms.Add(entry.Form);
+                }
+            }
+
+            var min = new Size(300, 180);
+            int[] counts = WindowTiler.Distribute(areas, forms.Count);
+            int next = 0;
+            for (int a = 0; a < areas.Count; a++)
+            {
+                foreach (Rectangle cell in WindowTiler.Grid(areas[a], counts[a], min))
+                {
+                    WindowTiler.Place(forms[next++], cell, min);
+                }
+            }
+
+            _arrangedMain = _mainForm.Bounds;
+            _mainForm.Activate();
         }
 
         private void ShowConsole(AppEntry entry)

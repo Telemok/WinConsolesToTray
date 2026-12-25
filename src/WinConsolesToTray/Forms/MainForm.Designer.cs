@@ -110,6 +110,14 @@ namespace WinConsolesToTray
             this.lblReleases = new System.Windows.Forms.Label();
             this.lnkDiscussions = new System.Windows.Forms.LinkLabel();
             this.lblDiscussions = new System.Windows.Forms.Label();
+            this.tabPageWindows = new System.Windows.Forms.TabPage();
+            this.lblArrangeIntro = new System.Windows.Forms.Label();
+            this.btnArrangeFrame = new System.Windows.Forms.Button();
+            this.lblArrangeFrame = new System.Windows.Forms.Label();
+            this.btnArrangeDisplay = new System.Windows.Forms.Button();
+            this.lblArrangeDisplay = new System.Windows.Forms.Label();
+            this.btnArrangeAll = new System.Windows.Forms.Button();
+            this.lblArrangeAll = new System.Windows.Forms.Label();
             this.tabPageLicense = new System.Windows.Forms.TabPage();
             this.lblLicenseTitle = new System.Windows.Forms.Label();
             this.lnkLicense = new System.Windows.Forms.LinkLabel();
@@ -131,6 +139,7 @@ namespace WinConsolesToTray
             this.grpMenuRegFiles.SuspendLayout();
             this.tabPageCommunity.SuspendLayout();
             this.ctxCommunity.SuspendLayout();
+            this.tabPageWindows.SuspendLayout();
             this.tabPageLicense.SuspendLayout();
             this.tabPageAbout.SuspendLayout();
             this.SuspendLayout();
@@ -138,6 +147,7 @@ namespace WinConsolesToTray
             // tabMain
             //
             this.tabMain.Controls.Add(this.tabPageApps);
+            this.tabMain.Controls.Add(this.tabPageWindows);
             this.tabMain.Controls.Add(this.tabPageSettings);
             this.tabMain.Controls.Add(this.tabPageExplorer);
             this.tabMain.Controls.Add(this.tabPageCommunity);
@@ -913,6 +923,89 @@ namespace WinConsolesToTray
             this.lblDiscussions.TabIndex = 10;
             this.lblDiscussions.Text = "Public questions, feature ideas and bug reports that everyone can find later.";
             //
+            // tabPageWindows
+            //
+            this.tabPageWindows.Controls.Add(this.lblArrangeIntro);
+            this.tabPageWindows.Controls.Add(this.btnArrangeFrame);
+            this.tabPageWindows.Controls.Add(this.lblArrangeFrame);
+            this.tabPageWindows.Controls.Add(this.btnArrangeDisplay);
+            this.tabPageWindows.Controls.Add(this.lblArrangeDisplay);
+            this.tabPageWindows.Controls.Add(this.btnArrangeAll);
+            this.tabPageWindows.Controls.Add(this.lblArrangeAll);
+            this.tabPageWindows.AutoScroll = true;
+            this.tabPageWindows.Location = new System.Drawing.Point(4, 24);
+            this.tabPageWindows.Name = "tabPageWindows";
+            this.tabPageWindows.Size = new System.Drawing.Size(876, 447);
+            this.tabPageWindows.TabIndex = 6;
+            this.tabPageWindows.Text = "Windows";
+            this.tabPageWindows.UseVisualStyleBackColor = true;
+            this.tabPageWindows.Resize += new System.EventHandler(this.tabPageWindows_Resize);
+            //
+            // lblArrangeIntro
+            //
+            this.lblArrangeIntro.Location = new System.Drawing.Point(16, 16);
+            this.lblArrangeIntro.Name = "lblArrangeIntro";
+            this.lblArrangeIntro.Size = new System.Drawing.Size(600, 30);
+            this.lblArrangeIntro.TabIndex = 0;
+            this.lblArrangeIntro.Text = "Show the main window and the windows of all started apps at the same time, without overlapping:";
+            //
+            // btnArrangeFrame
+            //
+            this.btnArrangeFrame.Location = new System.Drawing.Point(16, 56);
+            this.btnArrangeFrame.Name = "btnArrangeFrame";
+            this.btnArrangeFrame.Size = new System.Drawing.Size(240, 32);
+            this.btnArrangeFrame.TabIndex = 1;
+            this.btnArrangeFrame.Text = "In the main window's place";
+            this.btnArrangeFrame.UseVisualStyleBackColor = true;
+            this.btnArrangeFrame.Click += new System.EventHandler(this.btnArrangeFrame_Click);
+            //
+            // lblArrangeFrame
+            //
+            this.lblArrangeFrame.ForeColor = System.Drawing.SystemColors.GrayText;
+            this.lblArrangeFrame.Location = new System.Drawing.Point(16, 92);
+            this.lblArrangeFrame.Name = "lblArrangeFrame";
+            this.lblArrangeFrame.Size = new System.Drawing.Size(600, 15);
+            this.lblArrangeFrame.TabIndex = 2;
+            this.lblArrangeFrame.Text = "All windows share the space the main window has now. Make it bigger first if there are many apps.";
+            //
+            // btnArrangeDisplay
+            //
+            this.btnArrangeDisplay.Location = new System.Drawing.Point(16, 132);
+            this.btnArrangeDisplay.Name = "btnArrangeDisplay";
+            this.btnArrangeDisplay.Size = new System.Drawing.Size(240, 32);
+            this.btnArrangeDisplay.TabIndex = 3;
+            this.btnArrangeDisplay.Text = "On this display";
+            this.btnArrangeDisplay.UseVisualStyleBackColor = true;
+            this.btnArrangeDisplay.Click += new System.EventHandler(this.btnArrangeDisplay_Click);
+            //
+            // lblArrangeDisplay
+            //
+            this.lblArrangeDisplay.ForeColor = System.Drawing.SystemColors.GrayText;
+            this.lblArrangeDisplay.Location = new System.Drawing.Point(16, 168);
+            this.lblArrangeDisplay.Name = "lblArrangeDisplay";
+            this.lblArrangeDisplay.Size = new System.Drawing.Size(600, 15);
+            this.lblArrangeDisplay.TabIndex = 4;
+            this.lblArrangeDisplay.Text = "All windows fill the display where the main window is.";
+            //
+            // btnArrangeAll
+            //
+            this.btnArrangeAll.Location = new System.Drawing.Point(16, 208);
+            this.btnArrangeAll.Name = "btnArrangeAll";
+            this.btnArrangeAll.Size = new System.Drawing.Size(240, 32);
+            this.btnArrangeAll.TabIndex = 5;
+            this.btnArrangeAll.Text = "On all displays";
+            this.btnArrangeAll.UseVisualStyleBackColor = true;
+            this.btnArrangeAll.Click += new System.EventHandler(this.btnArrangeAll_Click);
+            //
+            // lblArrangeAll
+            //
+            this.lblArrangeAll.ForeColor = System.Drawing.SystemColors.GrayText;
+            this.lblArrangeAll.Location = new System.Drawing.Point(16, 244);
+            this.lblArrangeAll.Name = "lblArrangeAll";
+            this.lblArrangeAll.Size = new System.Drawing.Size(600, 15);
+            this.lblArrangeAll.TabIndex = 6;
+            this.lblArrangeAll.Text = "All windows are divided between all your displays; bigger displays get more windows.";
+            //
             // tabPageLicense
             //
             this.tabPageLicense.Controls.Add(this.lblLicenseTitle);
@@ -1058,6 +1151,7 @@ namespace WinConsolesToTray
             this.ctxCommunity.ResumeLayout(false);
             this.tabPageCommunity.ResumeLayout(false);
             this.tabPageCommunity.PerformLayout();
+            this.tabPageWindows.ResumeLayout(false);
             this.tabPageLicense.ResumeLayout(false);
             this.tabPageLicense.PerformLayout();
             this.tabPageAbout.ResumeLayout(false);
@@ -1144,6 +1238,14 @@ namespace WinConsolesToTray
         private System.Windows.Forms.Label lblReleases;
         private System.Windows.Forms.LinkLabel lnkDiscussions;
         private System.Windows.Forms.Label lblDiscussions;
+        private System.Windows.Forms.TabPage tabPageWindows;
+        private System.Windows.Forms.Label lblArrangeIntro;
+        private System.Windows.Forms.Button btnArrangeFrame;
+        private System.Windows.Forms.Label lblArrangeFrame;
+        private System.Windows.Forms.Button btnArrangeDisplay;
+        private System.Windows.Forms.Label lblArrangeDisplay;
+        private System.Windows.Forms.Button btnArrangeAll;
+        private System.Windows.Forms.Label lblArrangeAll;
         private System.Windows.Forms.TabPage tabPageLicense;
         private System.Windows.Forms.Label lblLicenseTitle;
         private System.Windows.Forms.LinkLabel lnkLicense;
